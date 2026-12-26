@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.1.5-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.5-dev)
 
 - Retry a saved TV from **Choose TV** without forgetting it. If the TV changes addresses, the phone checks nearby receivers against the saved certificate pin even when discovery finished early. The TV clears **Ready** while its listener restarts.
 - Diagnostics record the first failed connection check and recovery. Pairing timeouts suggest a browser check on the same phone.

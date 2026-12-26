@@ -40,7 +40,7 @@ The ordinary browser runs over unencrypted HTTP. Anyone able to intercept traffi
 
 ## Phone remote
 
-With the updated apps on both devices, open **Remote** on a paired phone. The D-pad is ready when the TV is idle. During playback, switch between **Playback** and **D-pad**. Tap the arrows to move, **OK** to select and **Back** to return. Back at the ATVRelay home screen leaves the receiver open.
+With 0.1.5-dev or later on both devices, open **Remote** on a paired phone. The D-pad is ready when the TV is idle. During playback, switch between **Playback** and **D-pad**. Tap the arrows to move, **OK** to select and **Back** to return. Back at the ATVRelay home screen leaves the receiver open.
 
 Navigation works inside ATVRelay. Use the physical remote for approval prompts, Android settings, the launcher and external players. Browser guests keep their playback and queue controls.
 
@@ -67,7 +67,7 @@ Keep the saved pairing while troubleshooting. Wait for **Ready** on the TV. **Pa
 
 - If it times out, try the same address on another device. If only the phone fails, reconnect it to home Wi-Fi. Check for a guest network or device isolation, even if both devices show the same network name. Forgetting the TV cannot fix this.
 - If the page opens, the phone can reach port 8844. Pairing also needs port 8845. A certificate warning at `https://<TV-IP>:8845/v1/info` means a TLS listener answered. Stop at the warning. Never bypass it, install a certificate or forward a port to the internet. Check both clocks if the app reports a date problem.
-- Once reachable, select the saved TV in **Choose TV**. If the address changed and the TV is not discovered, enter its new IP. Use **Pair phone** again if the pairing was removed.
+- Once reachable, select the saved TV in **Choose TV**. Starting with 0.1.5-dev, use **Retry** to reconnect immediately. If the address changed and the TV is not discovered, enter its new IP. Use **Pair phone** again if the pairing was removed.
 
 From 0.1.4-dev, reproduce the problem and open **Settings → Diagnostics** on both devices. The last 16 events show elapsed seconds from the first event still in memory. Look for `PAIR_REQUEST` and `PAIR_PENDING` on the TV. If both are missing, the request may have failed before reaching the receiver. Keep the TV app open. Choose **Show QR** on TV to scan a plain-text report or **Share** on the phone. Review the report before [filing a bug](https://github.com/darvilp/ATVRelay/issues/new/choose). No account, URL, device name or pairing code is included. **Clear** erases that device’s history.
 

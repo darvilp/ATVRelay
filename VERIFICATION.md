@@ -1,16 +1,20 @@
 # ATVRelay build verification
 
-## Unreleased embedded video discovery
+## 0.1.5-dev
+
+Both apps use version code 6. The following checks cover local builds before publication. The [release workflow](https://github.com/darvilp/ATVRelay/actions/workflows/android.yml) checks the signed APKs and tests the public update feed separately.
+
+### Embedded video discovery
 
 On an Android 10 phone emulator, a temporary test opened the Phone activity and loaded an offline page through Browse. A player in a cross-origin iframe triggered a synthetic HLS request on a third host. The WebView supplied the frame URL as the referrer, which the old filter would reject. Videos showed one HLS entry with the exact playlist path and encoded query. The retained frame referrer contained only its origin. The test used a scripted Play action and inspected the app's video list. It did not test a physical tap, a public website or playback on a TV.
 
-## Unreleased reconnection changes
+### Reconnection
 
 Both apps built as debug and unsigned release APKs. Both debug packages passed the APK audit. All 46 tests passed, including Chromium against the local receiver and the updater against a snapshot of the public 0.1.4-dev release feed.
 
 The saved-address test provides discovery results before a retry. It skips duplicate, current and non-LAN addresses, ignores missing and mismatched certificate pins, and retains the paired identity when moving to a matching address. The Android discovery callback timing, Retry button and automatic recovery after a Wi-Fi interruption still need physical testing.
 
-## Unreleased phone D-pad
+### Phone D-pad
 
 Both debug and unsigned release variants built. Both debug APKs passed the package audit. The local tests passed, including a paired HTTPS client that sent each button twice with the same operation ID. The receiver dispatched each button once. The test rejected an unauthenticated client, a browser guest, conflicting replays and invalid keys.
 
