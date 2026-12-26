@@ -4,6 +4,12 @@
 
 On an Android 10 phone emulator, a temporary test opened the Phone activity and loaded an offline page through Browse. A player in a cross-origin iframe triggered a synthetic HLS request on a third host. The WebView supplied the frame URL as the referrer, which the old filter would reject. Videos showed one HLS entry with the exact playlist path and encoded query. The retained frame referrer contained only its origin. The test used a scripted Play action and inspected the app's video list. It did not test a physical tap, a public website or playback on a TV.
 
+## Unreleased reconnection changes
+
+Both apps built as debug and unsigned release APKs. Both debug packages passed the APK audit. All 46 tests passed, including Chromium against the local receiver and the updater against a snapshot of the public 0.1.4-dev release feed.
+
+The saved-address test provides discovery results before a retry. It skips duplicate, current and non-LAN addresses, ignores missing and mismatched certificate pins, and retains the paired identity when moving to a matching address. The Android discovery callback timing, Retry button and automatic recovery after a Wi-Fi interruption still need physical testing.
+
 ## Unreleased phone D-pad
 
 Both debug and unsigned release variants built. Both debug APKs passed the package audit. The local tests passed, including a paired HTTPS client that sent each button twice with the same operation ID. The receiver dispatched each button once. The test rejected an unauthenticated client, a browser guest, conflicting replays and invalid keys.
@@ -21,6 +27,8 @@ The synthetic MP4 and MKV each have two AAC tracks and eight embedded caption cu
 An Android 10 software emulator opened the TV app on a previous test build but stalled during receiver startup on a repeat run.
 
 On a physical Android 17 phone with Nearby devices denied, manual IP and QR timed out before TV approval. The same phone's browser could reach the secure listener on an Android 10 TV. Allowing Nearby devices in Android settings restored discovery and pairing on 0.1.4-dev. This verified the settings workaround on the released build. The successful pairing method was not recorded. The updated permission screen, both pairing methods and playback still need testing on the next build.
+
+During a separate outage with Nearby devices allowed, the same phone's browser could reach neither TV port. Another computer received HTTP 200 from both info endpoints while the receiver was in the foreground. Manual pairing stopped at the initial connection probe. The cause of that device-to-device connectivity failure is unknown.
 
 Use [the device checks](docs/acceptance.md#diagnostics-and-in-place-update) to test a signed upgrade from 0.1.3-dev and verify a retained pairing.
 

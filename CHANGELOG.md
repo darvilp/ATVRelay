@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Retry a saved TV from **Choose TV** without forgetting it. If the TV changes addresses, the phone checks nearby receivers against the saved certificate pin even when discovery finished early. The TV clears **Ready** while its listener restarts.
+- Diagnostics record the first failed connection check and recovery. Pairing timeouts suggest a browser check on the same phone.
 - Detect eligible HTTPS media requests from embedded players when their referring page differs from the address bar.
 - Navigate ATVRelay on the TV from a paired phone. Remote now includes a D-pad, OK and Back, even when nothing is playing.
 - On Android 17, check Nearby devices access before local connections. If it is blocked, the phone offers a shortcut to app settings and checks again on return. The TV reports a blocked permission before starting the receiver.

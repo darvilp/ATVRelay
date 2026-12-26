@@ -179,6 +179,9 @@ internal fun Devices(m: PhoneModel) {
                     Text(peer.name, color=if (peer.pin == m.peer?.pin) Mint else White)
                     Hint(peer.host)
                 }
+                if (peer.pin == m.peer?.pin && !m.connected && m.problem.isNotEmpty()) {
+                    TextButton({ m.select(peer) }) { Text("Retry") }
+                }
                 TextButton({forget=true},enabled=!m.uploading) {Text("Forget")}
             }
             if(forget) AlertDialog(onDismissRequest={forget=false}, title={ Text("Forget ${peer.name}?") },

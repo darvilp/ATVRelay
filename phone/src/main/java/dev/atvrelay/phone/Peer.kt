@@ -70,8 +70,8 @@ internal fun pairingFailure(error: Exception, host: String, waiting: Boolean): S
             "Check the date and time on both devices. The TV certificate is outside its valid dates."
         error is SecurityException -> "Allow local network access for ATVRelay in Android settings."
         error is ConnectException || error is NoRouteToHostException ->
-            "Can't connect to $endpoint. Check the TV address and Wi-Fi. Browser access uses a different port."
-        error is SocketTimeoutException -> "Timed out waiting for $endpoint. Check Wi-Fi and try again."
+            "Can't connect to $endpoint. Check the address and try the TV’s Browser access page on this phone."
+        error is SocketTimeoutException -> "Timed out waiting for $endpoint. Try the TV’s Browser access page on this phone to check Wi-Fi."
         error is SSLException -> "Couldn't verify the secure connection to $endpoint. Scan Pair phone on the TV again."
         waiting -> "Lost contact with $endpoint while waiting for approval. Try pairing again."
         else -> "Pairing failed at $endpoint (${error.javaClass.simpleName}). Try again."
@@ -164,12 +164,24 @@ internal class PairStore(ctx: Context) {
     }
 }
 
+// NSD names and addresses are hints. Never move a saved token to another
+// address unless the HTTPS probe identifies the same TV.
+internal suspend fun Peer.rediscover(addresses: List<String>, pinAt: suspend (String) -> String?): Peer? {
+    for (address in addresses.distinct()) {
+        if (address == host || !isLan(address)) continue
+        if (pinAt(address) == pin) return copy(host = address)
+    }
+    return null
+}
+
 @Suppress("DEPRECATION")
-internal class Discovery(ctx: Context, private val found: (String, String) -> Unit) : NsdManager.DiscoveryListener {
+internal class Discovery(ctx: Context, private val lost: (String) -> Unit,
+                         private val found: (String, String) -> Unit) : NsdManager.DiscoveryListener {
     private val nsd = ctx.getSystemService(NsdManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private val queue = ArrayDeque<NsdServiceInfo>()
-    private var resolving = false
+    private var resolving: String? = null
+    private var lostWhileResolving = false
     private var finished = false
 
     fun start() { runCatching { nsd.discoverServices("_atvrelay._tcp.", NsdManager.PROTOCOL_DNS_SD, this) } }
@@ -178,22 +190,32 @@ internal class Discovery(ctx: Context, private val found: (String, String) -> Un
     override fun onStartDiscoveryFailed(type: String, errorCode: Int) {}
     override fun onDiscoveryStopped(type: String) {}
     override fun onStopDiscoveryFailed(type: String, errorCode: Int) {}
-    override fun onServiceLost(service: NsdServiceInfo) {}
+    override fun onServiceLost(service: NsdServiceInfo) {
+        handler.post {
+            if (!finished) {
+                if (resolving == service.serviceName) lostWhileResolving = true
+                queue.removeAll { it.serviceName == service.serviceName }
+                lost(service.serviceName)
+            }
+        }
+    }
     override fun onServiceFound(service: NsdServiceInfo) {
         handler.post { if (!finished && queue.size < 16) { queue.add(service); next() } }
     }
     private fun next() {
-        if (resolving || queue.isEmpty() || finished) return
-        resolving = true
+        if (resolving != null || queue.isEmpty() || finished) return
+        val service = queue.removeFirst()
+        resolving = service.serviceName
+        lostWhileResolving = false
         runCatching {
-            nsd.resolveService(queue.removeFirst(), object : NsdManager.ResolveListener {
+            nsd.resolveService(service, object : NsdManager.ResolveListener {
                 override fun onResolveFailed(info: NsdServiceInfo, code: Int) {
-                    handler.post { resolving = false; next() }
+                    handler.post { resolving = null; next() }
                 }
                 override fun onServiceResolved(info: NsdServiceInfo) {
                     handler.post {
-                        resolving = false
-                        if (!finished && info.port == 8845) {
+                        resolving = null
+                        if (!finished && !lostWhileResolving && info.port == 8845) {
                             val ip = if (android.os.Build.VERSION.SDK_INT >= 34)
                                 info.hostAddresses.firstOrNull { it is Inet4Address }?.hostAddress
                                 else info.host?.hostAddress
@@ -203,6 +225,6 @@ internal class Discovery(ctx: Context, private val found: (String, String) -> Un
                     }
                 }
             })
-        }.onFailure { resolving = false }
+        }.onFailure { resolving = null; next() }
     }
 }

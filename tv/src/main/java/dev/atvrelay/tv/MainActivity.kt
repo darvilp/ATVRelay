@@ -108,6 +108,7 @@ internal class Tv(val activity:MainActivity) : Receiver {
             status="Allow Nearby devices in app settings"
             return
         }
+        status="Starting receiver…"
         runner=scope.launch {
             lock.withLock {
                 while(isActive) {
@@ -139,6 +140,7 @@ internal class Tv(val activity:MainActivity) : Receiver {
                         } finally {
                             if (active) record(Event.RECEIVER_STOPPED)
                             active=false
+                            if (isActive) status="Starting receiver…"
                             ip=""
                             unpublish()
                             access.end()
@@ -158,6 +160,8 @@ internal class Tv(val activity:MainActivity) : Receiver {
     fun stop() {
         if (active) record(Event.RECEIVER_STOPPED)
         active=false
+        status="Receiver paused"
+        ip=""
         runner?.cancel()
         runner=null
         access.end()

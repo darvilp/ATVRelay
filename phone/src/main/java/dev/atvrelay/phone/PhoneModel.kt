@@ -75,6 +75,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
     val able get() = connected && !uploading
     private var pairJob: Job? = null
     private var refresh: Job? = null
+    private var relocating: Job? = null
     private var transfer: Job? = null
     private var trackReceipt: Job? = null
     private var picker: Job? = null
@@ -110,14 +111,12 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
         if (active && lanAvailable) {
             if (discovery == null) {
                 nearby.clear()
-                discovery = Discovery(app) { ip, name ->
-                    nearby[ip] = name
-                    val selected = peer
-                    if (selected != null && !connected && selected.host != ip) {
-                        viewModelScope.launch {
-                            val pin = runCatching { withContext(Dispatchers.IO) { probePin(ip, 8845) } }.getOrNull()
-                            if (peer == selected && !connected && selected.pin == pin) select(selected.copy(host = ip), true)
-                        }
+                discovery = Discovery(app, lost = { name ->
+                    nearby.entries.removeAll { it.value == name }
+                }) { ip, name ->
+                    val newlyFound = nearby.put(ip, name) == null
+                    if (newlyFound && !connected && problem.isNotEmpty()) {
+                        if (peer?.host == ip) poll() else checkNearby()
                     }
                 }.also { it.start() }
             }
@@ -125,7 +124,23 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
         } else {
             discovery?.stop()
             discovery = null
+            relocating?.cancel()
             refresh?.cancel()
+        }
+    }
+
+    // A discovery can precede restoration from storage or the first failed poll.
+    // Check the cached addresses on failure too, without blocking the saved address.
+    private fun checkNearby() {
+        val saved = peer ?: return
+        if (!foreground || !lanAvailable || connected || relocating?.isActive == true) return
+        val addresses = nearby.keys.filter { it != saved.host }
+        if (addresses.isEmpty()) return
+        relocating = viewModelScope.launch {
+            val moved = saved.rediscover(addresses) { ip ->
+                withContext(Dispatchers.IO) { runCatching { probePin(ip, 8845) }.getOrNull() }
+            } ?: return@launch
+            if (peer == saved && !connected && moved.host in nearby) select(moved)
         }
     }
 
@@ -147,10 +162,13 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
             receipt = null
             undo = ""
         }
+        relocating?.cancel()
+        problem = if (target != null && target.pin == peer?.pin && problem.isNotEmpty()) {
+            "Reconnecting to ${target.host}:8845…"
+        } else ""
         peer = target
         connected = false
         state = JSONObject()
-        problem = ""
         if (target != null && save) {
             remembered = listOf(target) + remembered.filterNot { it.pin == target.pin }
             persist()
@@ -160,6 +178,10 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
 
     private fun receive(target: Peer, data: JSONObject) {
         if (target != peer) return
+        if (!connected) {
+            relocating?.cancel()
+            if (problem.isNotEmpty()) record(Event.RECONNECTED)
+        }
         stateVersion++
         state = data
         connected = true
@@ -179,23 +201,30 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
         val target = peer ?: return
         if (!foreground || !app.canUseLan()) return
         refresh = viewModelScope.launch {
+            var failures = 0
             while (isActive && target == peer) {
                 val readAt = stateVersion
                 try {
                     val result = withContext(Dispatchers.IO) { target.request("state") }
                     if (readAt == stateVersion) receive(target, result)
+                    failures = 0
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
                     if (readAt == stateVersion && target == peer) {
                         if (connected) record(Event.CONNECTION_LOST)
+                        if (failures == 0) recordFailure(e)
                         connected = false
-                        problem = failure(e)
+                        problem = if (e is java.net.ConnectException || e is java.net.NoRouteToHostException ||
+                            e is java.net.SocketTimeoutException) {
+                            "Can't reach ${target.host}:8845. Retrying automatically. Check the TV address and Wi-Fi."
+                        } else failure(e)
                         if (e is Revoked) {
                             if (uploading) cancel()
                             forget(target, false)
                             alert(failure(e))
                             break
                         }
+                        if (failures++ % 5 == 0) checkNearby()
                     }
                 }
                 delay(if (!connected) 3500L else if (busy || sheet == Sheet.Devices) 950L else 2200L)

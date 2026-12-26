@@ -63,7 +63,11 @@ From Android Share, choose streaming for a seekable video or explicitly copy it 
 
 On Android 17, open **Settings → Apps → ATVRelay Phone → Permissions → Nearby devices** and choose **Allow** if access is denied. Return to ATVRelay and choose the TV. Browser access can work while Android blocks the phone app. Version 0.1.4-dev can report this as a Wi-Fi timeout. No reinstall is needed.
 
-Wait for **Ready** on the TV. **Pair phone** uses a different QR from **Browser access**. If the browser works but native pairing fails, check that both devices use the same private network and that the phone can reach TCP port 8845. Check the clock on both devices if certificate verification fails. Never forward the port to the internet.
+Keep the saved pairing while troubleshooting. Wait for **Ready** on the TV. **Pair phone** uses a different QR from **Browser access**. On the same phone, open the current **Browser access** address in a browser.
+
+- If it times out, try the same address on another device. If only the phone fails, reconnect it to home Wi-Fi. Check for a guest network or device isolation, even if both devices show the same network name. Forgetting the TV cannot fix this.
+- If the page opens, the phone can reach port 8844. Pairing also needs port 8845. A certificate warning at `https://<TV-IP>:8845/v1/info` means a TLS listener answered. Stop at the warning. Never bypass it, install a certificate or forward a port to the internet. Check both clocks if the app reports a date problem.
+- Once reachable, select the saved TV in **Choose TV**. If the address changed and the TV is not discovered, enter its new IP. Use **Pair phone** again if the pairing was removed.
 
 From 0.1.4-dev, reproduce the problem and open **Settings → Diagnostics** on both devices. The last 16 events show elapsed seconds from the first event still in memory. Look for `PAIR_REQUEST` and `PAIR_PENDING` on the TV. If both are missing, the request may have failed before reaching the receiver. Keep the TV app open. Choose **Show QR** on TV to scan a plain-text report or **Share** on the phone. Review the report before [filing a bug](https://github.com/darvilp/ATVRelay/issues/new/choose). No account, URL, device name or pairing code is included. **Clear** erases that device’s history.
 

@@ -12,6 +12,21 @@ import org.junit.Test
 class PairingTest {
     private val host = "192.0.2.42"
 
+    @Test fun rediscoveryUsesCachedAddressesOnlyAfterCheckingTheSavedPin() = runBlocking {
+        val saved = Peer("192.168.0.5", "saved-pin", "TV", "saved-token")
+        val cached = listOf(saved.host, "203.0.113.9", "192.168.0.6", "192.168.0.6", "192.168.0.7")
+        val probes = mutableListOf<String>()
+        val moved = saved.rediscover(cached) {
+            probes.add(it)
+            if (it == "192.168.0.7") "saved-pin" else "different-pin"
+        }
+        assertEquals(listOf("192.168.0.6", "192.168.0.7"), probes)
+        assertEquals(saved.copy(host = "192.168.0.7"), moved)
+        assertNull(saved.rediscover(cached) { null })
+        assertNull(saved.rediscover(cached) { "different-pin" })
+        assertNull(saved.rediscover(listOf(saved.host)) { error("Already polling this address") })
+    }
+
     @Test fun retryIsBoundedToOneTransientFailure() = runBlocking {
         var attempts = 0
         val result = pairingRequest {
@@ -33,7 +48,10 @@ class PairingTest {
         val refused = pairingFailure(ConnectException(), host, false)
         assertTrue(refused.contains("$host:8845"))
         assertTrue(refused.contains("Browser"))
-        assertTrue(pairingFailure(SocketTimeoutException(), host, false).contains("Timed out"))
+        val timeout = pairingFailure(SocketTimeoutException(), host, false)
+        assertTrue(timeout.contains("Timed out"))
+        assertTrue(timeout.contains("$host:8845"))
+        assertTrue(timeout.contains("Browser access"))
         assertTrue(pairingFailure(IOException(), host, true).contains("approval"))
         assertEquals("Connection declined", pairingFailure(ApiError("Connection declined"), host, true))
     }
