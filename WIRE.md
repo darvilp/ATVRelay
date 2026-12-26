@@ -18,6 +18,16 @@ POST /v1/items {operationId:UUID,kind:"text"|"url"|"file"|"stream",action:"send"
 
 { name, busyDefault:"queue"|"play"|"ask", playerDefault:"auto"|"exo"|"mpv"|"external", current:"ID or empty",title,playing:boolean,outputActive:boolean,busy:boolean,position:Long,duration:Long (ms),route:"direct"|"phone"|"local",player:"exo"|"mpv"|"external",needsPhone:boolean,message:string,queue:[{id,title,needsPhone:boolean}],revision:Long,tracks:[{id,type:"audio"|"captions"|"quality",label,selected:boolean}],speed:number,volume:int (0-100 or -1 if unsupported) }. Poll while active. POST /v1/control {operationId:UUID,command:"play"|"pause"|"stop"|"seek"|"next"|"previous"|"volume"|"speed"|"track"|"player"|"route"|"start"|"up"|"down"|"remove"|"clear"|"retry", id:current or queue entry ID, revision?:Long (required for edits/start/clear), value?:string or number (seek ms, volume ABSOLUTE 0..100, track id, player or route)} -> fresh state. Queue excludes current. Target ID guards against stale actions.
 
+## In-app navigation
+
+The TV advertises `"dpad":true` in authenticated phone state. Hide the pad if absent. On the paired HTTPS connection send one `POST /v1/control` per tap, including when the playback ID is empty.
+
+```json
+{"operationId":"1270cc8a-492e-47a5-9791-24e990d7882f","command":"dpad","value":"right","id":""}
+```
+
+Values are `up`, `down`, `left`, `right`, `ok` and `back`. The separate commands `up` and `down` still reorder queue items. Use a unique operation ID per press. Replaying the same operation returns state without pressing again. A conflicting replay returns 409. Unknown buttons return 400 and guest visits receive 403. If the TV reports a blocked screen, use its physical remote. Back at Home has no effect.
+
 ## Implementation references
 
 - [TV API and response codes](tv/src/main/java/dev/atvrelay/tv/Api.kt), [pairing and revocation](tv/src/main/java/dev/atvrelay/tv/Access.kt) and [receipts](tv/src/main/java/dev/atvrelay/tv/Inbox.kt)

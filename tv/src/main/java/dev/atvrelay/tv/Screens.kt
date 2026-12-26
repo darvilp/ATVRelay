@@ -21,6 +21,8 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.Dialog
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
@@ -49,8 +51,18 @@ private val curve=RoundedCornerShape(13.dp)
     if(initial) LaunchedEffect(Unit) { request.requestFocus() }
 }
 
-@Composable private fun DialogBox(title:String,text:String,onClose:()->Unit,buttons:@Composable ColumnScope.()->Unit) {
+@Composable private fun DialogBox(title:String,text:String,onClose:()->Unit,
+    navigation:TvNavigation?=null, buttons:@Composable ColumnScope.()->Unit) {
     Dialog(onDismissRequest=onClose) {
+        if (navigation!=null) {
+            val window=(LocalView.current.parent as? DialogWindowProvider)?.window
+            val close by rememberUpdatedState(onClose)
+            if (window!=null) DisposableEffect(window,navigation) {
+                val panel=TvNavigation.Panel(window) { close() }
+                navigation.panel=panel
+                onDispose { if(navigation.panel===panel) navigation.panel=null }
+            }
+        }
         Column(Modifier.widthIn(max=480.dp).clip(curve).background(ink).padding(24.dp)
             .verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Text(title,fontSize=25.sp,fontWeight=FontWeight.Bold)
@@ -265,7 +277,7 @@ private fun size(n:Long)=when {
             } }
         }
     }
-    if(reading) DialogBox("Text",selected.data.optString("text"),{ reading=false }) {
+    if(reading) DialogBox("Text",selected.data.optString("text"),{ reading=false },tv.navigation) {
         Tile("Close",initial=true) { reading=false }
     }
     confirm?.let { ids ->
@@ -333,7 +345,7 @@ private fun size(n:Long)=when {
         "Player","Busy" -> {
             val player=page=="Player"
             val selected=if(player) tv.engine else tv.busy
-            DialogBox(if(player) "Default player" else "When already playing","Applies to new requests.",{ page="" }) {
+            DialogBox(if(player) "Default player" else "When already playing","Applies to new requests.",{ page="" },tv.navigation) {
                 (if(player) players else choices).forEach { (key,label) ->
                     Tile(label,Modifier.fillMaxWidth(),selected==key) {
                         if(player) tv.engine=key else tv.busy=key

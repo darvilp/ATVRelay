@@ -7,7 +7,7 @@ The project is in alpha. Security fixes target the newest development build. Old
 ## Trust boundaries
 
 - Keep the TV on a trusted private network. Never expose its ports to the internet. The browser inbox uses plain HTTP. Anyone on the network path could observe or modify a session. Close guest visits in Devices or leave the TV app.
-- For native access, scan **Pair phone**, compare the numbers on both screens and approve only the phone you recognize. The app pins the TV key. Forget lost devices on the TV.
+- For native access, scan **Pair phone**, compare the numbers on both screens and approve only the phone you recognize. The app pins the TV key. Paired phones can also navigate ATVRelay on the TV. Approval prompts stay on the TV. Forget lost devices on the TV.
 - Send only media you have permission to use. Temporary media links, subtitles, headers and cookies can grant access to an account. Do not publish them in a report.
 - Check the source of every APK and review Android’s installation prompt. Decline unexpected requests.
 - Review **Settings → Diagnostics** before sharing. The app collects a short sequence of fixed event names with relative timing in memory. Export includes app role, app version and Android API level. Nothing is uploaded automatically. Clear it from the same dialog.

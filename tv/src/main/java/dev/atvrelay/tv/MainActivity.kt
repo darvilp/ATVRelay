@@ -43,6 +43,7 @@ internal class Tv(val activity:MainActivity) : Receiver {
     var engine by mutableStateOf(prefs.getString("player","auto")!!)
     var busy by mutableStateOf(prefs.getString("busy","queue")!!)
     var external by mutableStateOf(prefs.getString("external","")!!)
+    val navigation=TvNavigation(activity)
     val playback=Playback(activity)
     override val inbox=Inbox(activity.filesDir)
     val installer=Installer(this)
@@ -167,6 +168,11 @@ internal class Tv(val activity:MainActivity) : Receiver {
     override fun changed() { tick++ }
     override fun asset(name:String)=activity.assets.open(name).use { it.readBytes() }
     override fun snapshot()=playback.state().put("busyDefault",busy).put("playerDefault",engine)
+    override fun navigate(key:DpadKey) {
+        if (installerBusy || !playback.visible && access.pending.isNotEmpty())
+            fail(409,"Use the TV remote for this prompt.")
+        navigation.press(key)
+    }
     override fun control(command:JSONObject) { playback.command(command); changed() }
     override fun dispatch(e:Entry,item:JSONObject) {
         when(val action=item.optString("action")) {

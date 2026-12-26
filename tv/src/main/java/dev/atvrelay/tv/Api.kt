@@ -19,6 +19,7 @@ internal interface Receiver {
     val dispatcher:CoroutineDispatcher
     fun snapshot():JSONObject
     fun control(command:JSONObject)
+    fun navigate(key:DpadKey)
     fun dispatch(e:Entry,item:JSONObject)
     fun changed()
     fun uploaded(e:Entry)
@@ -118,7 +119,14 @@ internal class Api(private val tv:Receiver,private val address:String, private v
                             val digest=body.toString().digest()
                             if (key in commands && commands[key]!=digest) fail(409,"Conflicting command")
                             if (key !in commands) {
-                                try { tv.control(body) } catch (_:IllegalArgumentException) { fail(409,"Playback changed. Refresh and retry.") }
+                                if (body.optString("command")=="dpad") {
+                                    if (!secure || !client.trusted) fail(403,"Pair a phone to navigate")
+                                    val button=DpadKey.entries.find { it.wire==body.opt("value") }
+                                        ?: fail(400,"Unknown D-pad button")
+                                    tv.navigate(button)
+                                } else {
+                                    try { tv.control(body) } catch (_:IllegalArgumentException) { fail(409,"Playback changed. Refresh and retry.") }
+                                }
                                 commands[key]=digest
                                 if(commands.size>4096) commands.remove(commands.keys.first())
                             }

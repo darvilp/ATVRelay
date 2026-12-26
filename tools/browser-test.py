@@ -39,7 +39,18 @@ grant=native('poll',poll)
 assert grant['code']==code and grant['token']
 # Simulate lost replies over new TLS connections, then revoke the saved phone.
 assert native('poll',poll)['token']==native('pair',request)['token']==grant['token']
-assert 'queue' in native('state',token=grant['token'])
+state=native('state',token=grant['token'])
+assert 'queue' in state and state['dpad'] and not state['current']
+def button_command(value):
+    return {'command':'dpad','operationId':'tap-test-'+str(value),'value':value}
+for value in ['up','down','left','right','ok','back']:
+    cmd=button_command(value)
+    native('control',cmd,grant['token'])
+    native('control',cmd,grant['token'])  # lost response, no second tap
+native('control',dict(cmd,value='ok'),grant['token'],status=409)
+for invalid in ('home','power',23,None):
+    native('control',button_command(invalid),grant['token'],status=400)
+native('control',cmd,status=401)
 native('access',{'command':'forget'},grant['token'])
 native('state',token=grant['token'],status=401)
 native('poll',poll,status=403)
@@ -56,6 +67,15 @@ with sync_playwright() as pw:
     page.goto(url+'/#'+invitation)
     expect(page.locator('#status')).to_have_text('Connected')
     assert page.url==url+'/'
+    # A real guest visit can control playback but cannot navigate the receiver.
+    assert page.evaluate('''async () => {
+        const headers = {'Authorization':'Bearer '+sessionStorage.getItem('visit'),
+            'X-ATVRelay':'1','Content-Type':'application/json'};
+        const state = await (await fetch('/v1/state',{headers})).json();
+        const result = await fetch('/v1/control',{headers,method:'POST',
+            body:JSON.stringify({operationId:'guest-button',command:'dpad',value:'ok'})});
+        return !state.dpad && result.status===403;
+    }''')
     if os.environ.get('ATV_CAPTURE_DIR'):
         folder=Path(os.environ['ATV_CAPTURE_DIR'])
         page.screenshot(path=folder/'browser-phone.png',full_page=True)

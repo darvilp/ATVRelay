@@ -1,5 +1,11 @@
 # ATVRelay build verification
 
+## Unreleased phone D-pad
+
+Both debug and unsigned release variants built. Both debug APKs passed the package audit. The local tests passed, including a paired HTTPS client that sent each button twice with the same operation ID. The receiver dispatched each button once. The test rejected an unauthenticated client, a browser guest, conflicting replays and invalid keys.
+
+On an Android TV 10 software emulator, the TV debug app accepted a disposable paired test client. With no media playing, two Right taps moved focus from Inbox to Devices. OK opened Devices. Back returned Home with Devices focused. A second Back kept the receiver open. The client then revoked its pairing. This used the receiver's HTTPS API. The phone touch layout, playback navigation and physical TV still need hands-on testing.
+
 ## 0.1.4-dev
 
 The [Android workflow](https://github.com/darvilp/ATVRelay/actions/workflows/android.yml) builds both apps at version code 5. The signing job checks the persistent certificate and creates the checksum file. After publication, the read-only verification job checks the public Development feed using the updater’s own selection code. It tests both app roles, exclusion on Stable and suppression of the already-installed version.

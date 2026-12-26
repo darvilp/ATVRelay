@@ -38,6 +38,12 @@ Install **0.1.3-dev or later** manually over signed 0.1.1-dev or 0.1.2-dev to st
 
 The ordinary browser runs over unencrypted HTTP. Anyone able to intercept traffic can read or change transfers. Use it only on a trusted private network. Use the paired app for sensitive transfers. Never paste account credentials into a link. A matching checksum confirms the bytes only.
 
+## Phone remote
+
+With the updated apps on both devices, open **Remote** on a paired phone. The D-pad is ready when the TV is idle. During playback, switch between **Playback** and **D-pad**. Tap the arrows to move, **OK** to select and **Back** to return. Back at the ATVRelay home screen leaves the receiver open.
+
+Navigation works inside ATVRelay. Use the physical remote for approval prompts, Android settings, the launcher and external players. Browser guests keep their playback and queue controls.
+
 ## Playback
 
 Start at a site in **Browse**, navigate to a video, press Play on the page if needed, then choose **Videos**. Only use sources you have permission to play. **Automatic** prefers direct TV access. A supported session-dependent source can use the phone. Only the selected media is available over the relay. Keep the phone reachable until playback ends.

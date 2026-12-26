@@ -1,5 +1,6 @@
 package dev.atvrelay.phone
 
+import dev.atvrelay.protocol.DpadKey
 import dev.atvrelay.protocol.Event
 import dev.atvrelay.protocol.record
 import android.app.Application
@@ -279,16 +280,28 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
         }
     }
 
+    fun navigate(key: DpadKey) {
+        if (state.optBoolean("dpad")) control("dpad", key.wire, id = "")
+    }
+
     fun control(command: String, value: Any? = null, id: String = current,
                 revision: Long? = null) {
         val target = peer?.takeIf { connected } ?: return
+        // Preserve tap order, but don't replay a backlog after a slow request.
+        val deadline = if (command == "dpad") android.os.SystemClock.elapsedRealtime() + 1000 else null
         val payload = json("operationId" to operation(), "command" to command, "id" to id,
             "value" to value, "revision" to revision)
         viewModelScope.launch {
             serial.withLock {
                 if (peer != target || !connected) return@withLock
+                if (deadline != null && (!foreground || tab != Tab.Remote || sheet != null ||
+                        android.os.SystemClock.elapsedRealtime() >= deadline)) return@withLock
                 try {
-                    val result = withContext(Dispatchers.IO) { target.request("control", payload) }
+                    val result = withContext(Dispatchers.IO) {
+                        target.request("control", payload) { call ->
+                            if (deadline != null) call.timeout().timeout(2, java.util.concurrent.TimeUnit.SECONDS)
+                        }
+                    }
                     receive(target, result)
                     if (command == "remove") {
                         undo = id

@@ -1,5 +1,6 @@
 package dev.atvrelay.tv
 
+import dev.atvrelay.protocol.DpadKey
 import dev.atvrelay.protocol.Identity
 import dev.atvrelay.protocol.localServer
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +28,9 @@ class WebTest {
             "player" to "exo","route" to "direct","duration" to 50000,"volume" to 32,"position" to 1200)
         var plays=0
         var installs=0
-        override fun snapshot()=state
+        val navigation=mutableListOf<DpadKey>()
+        override fun navigate(key:DpadKey) { navigation.add(key) }
+        override fun snapshot()=JSONObject(state.toString())
         override fun control(command:JSONObject) { state.put("playing",command.getString("command")=="play") }
         override fun dispatch(e:Entry,item:JSONObject) {
             if(e.action=="play") {
@@ -86,6 +89,7 @@ class WebTest {
                 if(!p.waitFor(140,TimeUnit.SECONDS)) p.destroyForcibly()
                 assertEquals(p.inputStream.bufferedReader().readText(),0,p.exitValue())
                 assertEquals(1,host.approvals)
+                assertEquals(DpadKey.entries.toList(),host.navigation)
                 assertEquals(1,host.plays)
                 assertEquals(1,host.installs)
                 val saved=host.inbox.entries.values.filter { it.visible }

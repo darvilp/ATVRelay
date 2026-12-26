@@ -12,6 +12,7 @@ The [Android sender](0019-android-sender.md) and an approved [browser visit](001
 
 ## Remote
 
+- Give paired phones a D-pad with four directions, OK and Back. Open it by default with no current item. During playback, allow switching between the pad and transport controls. Use the same press handling as the physical remote within ATVRelay. Keep navigation off browser visits, system windows and approval prompts. A TV that omits the capability retains its existing playback controls.
 - Show the TV, title, engine, route, quality and playback position. Put Play/Pause between the 10-second controls. Keep Previous and Next at the edges and Stop away from this row. Stop saves position without advancing. Leaving Remote alone has no effect on playback.
 - Drag to preview a time locally and seek once on release. Keep the paused state. For live video, show the available seek window and **Go live** when behind. Disable seeking if unavailable.
 - **Audio & CC** chooses language and captions. **Options** includes quality, speed, route and player for the current video. Offer only choices that the TV and source support. For an external player show the handoff status and where to control it.

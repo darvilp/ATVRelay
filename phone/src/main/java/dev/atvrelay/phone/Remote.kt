@@ -1,6 +1,10 @@
 package dev.atvrelay.phone
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.rotate
+import dev.atvrelay.protocol.DpadKey
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
@@ -14,6 +18,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,16 +48,58 @@ private fun ActiveTitle(m: PhoneModel) {
 }
 
 @Composable
+private fun Dpad(press: (DpadKey) -> Unit) {
+    Column(full, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = stack) {
+        Hint("Navigate ATVRelay on the TV")
+        Box(Modifier.size(224.dp).background(Tile, CircleShape).border(1.dp, Border, CircleShape),
+            contentAlignment = Alignment.Center) {
+            @Composable fun arrow(key: DpadKey, label: String, position: Alignment, angle: Float) {
+                IconButton({ press(key) }, Modifier.align(position).size(72.dp)) {
+                    Icon(Icons.Default.KeyboardArrowUp, label, Modifier.size(36.dp).rotate(angle), tint = White)
+                }
+            }
+            arrow(DpadKey.UP, "Up", Alignment.TopCenter, 0f)
+            arrow(DpadKey.LEFT, "Left", AbsoluteAlignment.CenterLeft, -90f)
+            arrow(DpadKey.RIGHT, "Right", AbsoluteAlignment.CenterRight, 90f)
+            arrow(DpadKey.DOWN, "Down", Alignment.BottomCenter, 180f)
+            Button({ press(DpadKey.OK) }, Modifier.size(72.dp), shape = CircleShape,
+                contentPadding = PaddingValues(0.dp)) {
+                Text("OK", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+            }
+        }
+        OutlinedButton({ press(DpadKey.BACK) }, Modifier.heightIn(min = 48.dp).widthIn(min = 144.dp)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Back")
+        }
+    }
+}
+
+@Composable
 internal fun RemoteScreen(m: PhoneModel) {
     val s=m.state
     val id=m.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(19.dp),
         verticalArrangement=stack) {
-        if(!m.connected || id.isEmpty()) {
+        if (!m.connected) {
             Heading("Remote")
-            Hint(if(!m.connected) "Choose a TV to control playback." else "Choose a video in Browse or open the queue.")
-            if (!m.connected) Action("Choose TV",full,primary=true) { m.sheet=Sheet.Devices }
-            else Action("Up next · ${m.queue.size}", full) { m.tab=Tab.Queue }
+            Hint("Choose a TV to navigate ATVRelay and control playback.")
+            Action("Choose TV",full,primary=true) { m.sheet=Sheet.Devices }
+            return@Column
+        }
+        val supported = s.optBoolean("dpad")
+        var showPad by remember(m.peer?.pin) { mutableStateOf(id.isEmpty()) }
+        if (id.isEmpty()) Heading("Remote")
+        else if (supported) SingleChoiceSegmentedButtonRow(full) {
+            listOf("Playback", "D-pad").forEachIndexed { index, title ->
+                SegmentedButton(selected = showPad == (index == 1), onClick = { showPad = index == 1 },
+                    shape = SegmentedButtonDefaults.itemShape(index, 2)) { Text(title) }
+            }
+        }
+        if (id.isEmpty() || supported && showPad) {
+            if (supported) Dpad(m::navigate)
+            else Hint("Update ATVRelay on the TV to use the D-pad.")
+            Action("Up next · ${m.queue.size}", full) { m.tab=Tab.Queue }
             return@Column
         }
         Hint(if(m.busy) "Now playing" else "Resume",color=Mint)
