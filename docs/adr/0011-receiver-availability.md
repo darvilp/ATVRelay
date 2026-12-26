@@ -25,7 +25,7 @@ For a PC in another room, leave ATVRelay open on the TV. Use [Allow next connect
 
 ## If background receiving is revisited
 
-Dan would prefer an explicit **Play now** request to bring ATVRelay forward and start playback where Android permits. This is a future preference only. It would not grant remote permission to approve an APK installation.
+A future version could let an explicit **Play now** request bring ATVRelay to the foreground where Android permits. This would not authorize remote approval of an APK installation.
 
 ## Platform constraints
 
@@ -35,4 +35,4 @@ Dan would prefer an explicit **Play now** request to bring ATVRelay forward and 
 
 ## Acceptance checks
 
-On the Hisense and Android TV emulators, measure launch to first successful phone request and repeat sends from the browser bookmark. Queue B while A plays in each built-in engine, including during an engine switch. Press Home during a large upload, then try a new request using the old address and a still-open browser. Check that neither can start new work. Repeat with VLC, an installer prompt, sleep, wake, force-stop and reboot. Verify trusted reconnect, guest expiry, intact queue, no partial files and no duplicate playback or installer prompt. No device results yet.
+On a physical TV and Android TV emulators, measure launch to first successful phone request and repeat sends from the browser bookmark. Queue B while A plays in each built-in engine, including during an engine switch. Press Home during a large upload, then try a new request using the old address and a still-open browser. Check that neither can start new work. Repeat with VLC, an installer prompt, sleep, wake, force-stop and reboot. Verify trusted reconnect, guest expiry, intact queue, no partial files and no duplicate playback or installer prompt. No device results yet.

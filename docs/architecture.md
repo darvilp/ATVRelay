@@ -6,7 +6,7 @@ Make it easy to send something to an Android TV or Google TV from the device whe
 
 ## Decisions so far
 
-| Topic | Agreed direction | Still open |
+| Topic | Decision | Still open |
 | --- | --- | --- |
 | [1 · Transfer and discovery](adr/0001-http-inbox.md) | Send files, text and links **to the TV**. The TV page and Android client share one HTTP API. Use mDNS discovery, QR and manual address entry. | Resumable uploads and third-party API guarantees |
 | [1a · Device pairing](adr/0003-device-pairing.md) | Trust or forget a native device. Guest QR grants an immediate temporary visit. The TV or a trusted phone can preapprove the next browser or approve a pending request. | Verify enrollment and reconnection across address changes. |
@@ -17,32 +17,26 @@ Make it easy to send something to an Android TV or Google TV from the device whe
 | [3.3 · Phone relay](adr/0006-phone-relay.md) | Keep streaming and copying separate. Allow any phone internet connection, including mobile data, without an extra prompt. The TV must remain reachable locally. | Prove the proposed HTTPS range path, phone lock behavior and explicit copy option for non-seekable files. |
 | [3.4 · Casting protocols](adr/0007-casting-protocols.md) | Use ATVRelay’s own [HTTP API](adr/0008-fcast-or-http.md) for playback, controls and the inbox. Defer FCast, Google Cast and DLNA. | Revisit only for a specific interoperability need. |
 | [3.5 · Controls and queue](adr/0009-playback-controls-and-queue.md) | Persist the TV queue. Default to Add to queue when busy, with a selectable default and visible Play now. Authenticated browsers get the full remote and queue. Support volume from the phone, including physical keys where possible. | Verify volume routing and player-specific controls on real devices. |
-| [4 · Players](adr/0010-player-selection.md) | Include Media3/ExoPlayer and mpv from the first release. Automatic fallback shows an indicator. Allow a selectable default and per-video override. External players are launch only. | Verify recovery, codecs and device performance on the Hisense. |
-| [5 · Receiver availability](adr/0011-receiver-availability.md) | Open ATVRelay on the TV to receive. Foreground only, including while either built-in player is active. Defer background receiving. | Verify transfer interruptions and reconnect behavior on the Hisense. |
+| [4 · Players](adr/0010-player-selection.md) | Include Media3/ExoPlayer and mpv from the first release. Automatic fallback shows an indicator. Allow a selectable default and per-video override. External players are launch only. | Verify recovery, codecs and device performance on a physical TV. |
+| [5 · Receiver availability](adr/0011-receiver-availability.md) | Open ATVRelay on the TV to receive. Foreground only, including while either built-in player is active. Defer background receiving. | Verify transfer interruptions and reconnect behavior on a physical TV. |
 | [6.1 · App packaging](adr/0012-app-packaging.md) | Two standalone APKs in one shared Android project. The TV hosts the web client. Both GitHub builds can request their own updates. | Signing and release packaging |
 | [6.2 · Technology stack](adr/0013-technology-stack.md) | Native Kotlin and Compose, Ktor/Netty, OkHttp, Room, DataStore and a bundled plain web page. Keep the project simple. | Verify embedded server and mpv integration on physical devices. |
 | [6.3 · Android versions and licensing](adr/0014-android-versions-and-licensing.md) | Android TV 8.0 (API 26) and Android phone 10 (API 29) minimums. GPL-3.0-or-later for project code. | Verify dependencies, device support and release obligations. |
-| [7.1 · TV home screen](adr/0015-tv-home.md) | Start receiving on launch. Focus Inbox. Keep recent items inside Inbox and a fresh guest QR visible on Home while ready, even with clients connected. Pair phones separately. | Check couch readability, scanning and D-pad navigation on the Hisense. |
+| [7.1 · TV home screen](adr/0015-tv-home.md) | Start receiving on launch. Focus Inbox. Keep recent items inside Inbox and a fresh guest QR visible on Home while ready, even with clients connected. Pair phones separately. | Check couch readability, scanning and D-pad navigation on a physical TV. |
 | [7.2 · TV Inbox](adr/0016-tv-inbox.md) | One newest-first list with contextual actions. The TV user can delete one item or confirm Clear Inbox. No automatic expiration. | Verify focus and protection of new and in-use items during cleanup. |
-| [7.3 · TV player and queue](adr/0017-tv-player-and-queue.md) | Both built-in engines share controls. Up shows controls, Down opens Up Next. Back closes one layer, then saves and exits without confirmation. | Check seeking, focus and resume on the Hisense. |
+| [7.3 · TV player and queue](adr/0017-tv-player-and-queue.md) | Both built-in engines share controls. Up shows controls, Down opens Up Next. Back closes one layer, then saves and exits without confirmation. | Check seeking, focus and resume on a physical TV. |
 | [7.4 · TV-hosted browser page](adr/0018-browser-sender.md) | Send, Remote and Queue tabs. Start ordinary uploads immediately. Ask Send or Install for APKs. Switch to Remote after confirmed Play now. | Check browser paste, desktop drop, retries and visit expiry on the actual TV URL. |
 | [7.5 · Android phone sender](adr/0019-android-sender.md) | Start in Browse. Show the video picker even for one result. Stay on the page after casting with a compact playback bar. Android Share opens the relevant choices. | Test detection, scroll restoration, share grants and time to first frame. |
 | [7.6 · Phone and browser remotes](adr/0020-sender-remote-and-queue.md) | Tap a queued title for actions. Limit phone volume keys to the foreground Remote tab during an active session. | Verify volume routing on hardware and simultaneous edits across controllers. |
 | [7.7 · Devices and guest access](adr/0021-devices-and-guest-access.md) | Confirm a pending browser on the TV or a trusted phone. Fixed two-minute invitation and request limits. Guest visits expire after two idle hours. Native trust lasts until forgotten. | Verify simultaneous decisions, revocation and expiration on devices. |
 | [7.8 · Settings](adr/0022-settings.md) | Only the TV edits its permanent player and busy defaults. One busy default applies to all senders. The phone owns its web playback route. Explicit item actions take precedence. | Verify settings persistence and idle-to-busy races. |
-| [7.9 · GitHub updates](adr/0023-github-updates.md) | Manual updates during private development. Plan to make the repository public once usable. Each app then fetches its own signed APK directly from GitHub Releases and requests Android confirmation locally. | Verify both upgrade orders, permission recovery and state preservation. |
+| [7.9 · GitHub updates](adr/0023-github-updates.md) | Each app checks GitHub Releases independently. Development includes prereleases. Stable excludes them. Android requires local installation approval. | Verify both upgrade orders, permission recovery and state preservation. |
 
 The linked architecture decision records (ADRs) separate decisions from proposals. The [comparison with LocalSend, PlayBridge and other projects](comparison.md) includes the evidence behind the reuse decisions. No reference app is required to send a file to ATVRelay.
 
-## 8 · First release and development plan
+## Release testing
 
-**Accepted.** Build and verify the TV and browser first. Add the native sender, phone relay and remaining features without waiting for milestone reviews. Dan gets both private test APKs together for a final check on his Hisense. Publication is a separate decision.
-
-| Topic | Agreed direction |
-| --- | --- |
-| [8.1 · Scope and build order](adr/0024-first-usable-release.md) | The TV build is an internal checkpoint. Deliver one combined candidate after both apps and the hosted page are integrated. |
-| [8.2 · Multi-agent development](adr/0025-multi-agent-development.md) | One lead owns integration and verification. Use up to two workers and independent review. Resolve routine issues within the team. |
-| [8.3 · Acceptance checks](acceptance.md) | Exercise the real entry points, inject failures and report evidence by device. Reserve [one physical walkthrough](acceptance.md#final-hisense-walkthrough) for Dan. |
+The [integration plan](adr/0024-first-usable-release.md) covers the TV and browser first, then native pairing, media discovery and relay. The [acceptance checks](acceptance.md) cover retries, interruptions and recovery. Use the [device walkthrough](acceptance.md#device-walkthrough) to test both APKs together.
 
 ## How the parts fit
 
@@ -104,4 +98,4 @@ The [TV receiver](adr/0011-receiver-availability.md) starts automatically on ope
 
 ## Quality checks
 
-Measure first connection, repeat send, time to receipt, retries and D-pad presses on the actual phone, desktop browser and Hisense. Compare the same signed test APK and authorized media across runs. Check loss of Wi-Fi, stale addresses, lost acknowledgements and process restarts. A retry must never start a second playback or installer prompt. Record handset, TV firmware, Android target and browser version with each result.
+Measure first connection, repeat send, time to receipt, retries and D-pad presses on a phone, desktop browser and physical TV. Compare the same signed test APK and authorized media across runs. Check loss of Wi-Fi, stale addresses, lost acknowledgements and process restarts. A retry must never start a second playback or installer prompt. Record handset, TV firmware, Android target and browser version with each result.

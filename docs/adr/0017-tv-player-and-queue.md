@@ -38,6 +38,6 @@ Open with focus on the first upcoming item. Show **Now playing** separately. Kee
 - On natural completion advance once to the next queued item. Stop or Back saves the position without advancing. A missing phone gets **Retry** and **Skip**. Keep direct playback going when the controller disconnects.
 - On startup show the saved queue stopped. For external playback, report only the handoff and wait for an explicit choice on return.
 
-## Checks on the Hisense and emulator
+## Checks on a physical TV and emulator
 
 Test both built-in players with authorized seekable and live samples. Measure presses to pause, seek and open the queue. Check a held direction causes one final seek and pausing survives a seek. Try embedded and sidecar captions, an engine switch and a phone outage. Reorder and remove the focused item from a phone or browser just before pressing OK. Race Next against natural completion. Verify one transition, no unintended deletion, Back closing one layer per press and Resume after a restart. Hardware and runtime checks are pending.

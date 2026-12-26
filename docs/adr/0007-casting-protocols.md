@@ -24,6 +24,6 @@ If that situation recurs, test a public MP4 with the [Default Media Web Receiver
 
 ## First test for an optional integration
 
-On the Hisense and a second identified receiver, start a public test video from the phone, pause with the D-pad, seek from the phone and reconnect. Check status on both screens and count launches and prompts. On the paired path, also test a phone file and an authorized session-bound stream.
+On a physical TV and a second identified receiver, start a public test video from the phone, pause with the D-pad, seek from the phone and reconnect. Check status on both screens and count launches and prompts. On the paired path, also test a phone file and an authorized session-bound stream.
 
 If the same TV appears through more than one route, show which receiver will open. Never switch destinations automatically on a playback error or send the same video to both. Verify one launch, one queue entry and no loss of the user’s selected destination on retry. These are proposed checks, with no device results yet.

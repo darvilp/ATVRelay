@@ -29,4 +29,4 @@ During a disconnect, disable controls and show **Reconnecting**. Refresh the TV 
 
 ## Checks before shipping
 
-Connect an Android phone and a guest browser to the same TV. Test on the Hisense and an emulator. Race Next with natural completion, seek while paused, change tracks during a seek, reorder or remove the same entry from two devices and revoke a browser visit. Verify that edits affect the intended item once. Check physical volume on Remote, Browse, disconnect and phone lock with TV speakers and any available soundbar. Measure command-to-TV delay and how long the other controller takes to catch up. No runtime results yet.
+Connect an Android phone and a guest browser to the same TV. Test on a physical TV and an emulator. Race Next with natural completion, seek while paused, change tracks during a seek, reorder or remove the same entry from two devices and revoke a browser visit. Verify that edits affect the intended item once. Check physical volume on Remote, Browse, disconnect and phone lock with TV speakers and any available soundbar. Measure command-to-TV delay and how long the other controller takes to catch up. No runtime results yet.

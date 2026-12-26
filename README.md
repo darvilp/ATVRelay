@@ -6,7 +6,7 @@ ATVRelay sends links, files and video to Android TV and Google TV over your loca
 
 [Download both APKs and checksums from GitHub Releases](https://github.com/darvilp/ATVRelay/releases) · [Matching source and licenses](THIRD_PARTY.md) · [Signing certificate](signing-cert.sha256)
 
-Install **ATVRelay-TV.apk** on the TV and **ATVRelay-Phone.apk** on your Android phone. Native pairing failed before approval on one Hisense setup. The phone retries interrupted requests once. The browser sender worked there for sending a message and requesting an APK install. Streaming and the full update flow still need physical testing.
+Install **ATVRelay-TV.apk** on Android TV and **ATVRelay-Phone.apk** on your Android phone. Native pairing can fail before the TV shows its approval prompt. The phone retries interrupted requests once. If pairing fails, use the TV’s browser sender for messages and file transfers. See [verification and known limitations](VERIFICATION.md).
 
 ### Updating
 

@@ -10,7 +10,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PairingTest {
-    private val host = "192.168.1.101"
+    private val host = "192.0.2.42"
 
     @Test fun retryIsBoundedToOneTransientFailure() = runBlocking {
         var attempts = 0

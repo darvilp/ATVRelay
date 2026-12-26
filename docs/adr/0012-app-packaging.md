@@ -6,7 +6,7 @@
 
 Build **ATVRelay TV** and **ATVRelay Phone** from one shared Android project in the existing repository. Produce a complete, independently installable APK for each role. Neither requires split APK installation. Use distinct application IDs. The proposed release workflow uses one version number, one release and two clearly named downloads.
 
-Install **ATVRelay-TV.apk** on the Hisense. Anyone with an approved browser visit can then send files and links, request installation, manage the queue and control playback. Install **ATVRelay-Phone.apk** on Android for sharing from other apps, a built-in browser, stream discovery, remembered pairing and phone relay. A PC needs no installation.
+Install **ATVRelay-TV.apk** on a physical TV. Anyone with an approved browser visit can then send files and links, request installation, manage the queue and control playback. Install **ATVRelay-Phone.apk** on Android for sharing from other apps, a built-in browser, stream discovery, remembered pairing and phone relay. A PC needs no installation.
 
 ## Tradeoffs
 

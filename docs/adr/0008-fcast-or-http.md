@@ -10,7 +10,7 @@ ATVRelay’s own HTTP API covers playback, the queue, controls and current state
 
 ## What changes for the user?
 
-Suppose episode A is playing. Dan adds B from the phone, pauses with the TV remote, then reopens the phone app. Both designs can show the paused position and B exactly once. The difference is how much of that conversation other apps already understand.
+Suppose episode A is playing. A viewer adds B from the phone, pauses with the TV remote, then reopens the phone app. Both designs can show the paused position and B exactly once. The difference is how much of that conversation other apps already understand.
 
 | Task | Shared ATVRelay HTTP API | FCast |
 | --- | --- | --- |
@@ -41,4 +41,4 @@ This also gives the TV-hosted page an ordinary browser-compatible control path. 
 
 Add **sending** if someone wants to cast from ATVRelay to a PC running the [FCast desktop receiver](https://fcast.org/). Add **receiving** if someone wants to cast from Grayjay directly to ATVRelay on TV. Keep that permission limited to playback. Never grant inbox, guest approval or installer privileges from an FCast connection. Do not expose private media addresses or downgrade a trusted v4 session to plaintext.
 
-Consider FCompanion as an optional media transport only if blocked TV-to-phone connections prove a real problem and it works without a second pairing flow or queue. Run the A/B episode scenario above on the Hisense and an emulator with FCast disabled, a lost reply, a second remote and a phone restart. Compare any proposed addition against that baseline, including a blocked reverse connection for phone files. Measure time to first frame, D-pad response on the phone, seek delay, duplicate actions and reconnect prompts. No device or playback test has been run for this comparison.
+Consider FCompanion as an optional media transport only if blocked TV-to-phone connections prove a real problem and it works without a second pairing flow or queue. Run the A/B episode scenario above on a physical TV and an emulator with FCast disabled, a lost reply, a second remote and a phone restart. Compare any proposed addition against that baseline, including a blocked reverse connection for phone files. Measure time to first frame, D-pad response on the phone, seek delay, duplicate actions and reconnect prompts. No device or playback test has been run for this comparison.

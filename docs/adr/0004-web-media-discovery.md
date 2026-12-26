@@ -48,6 +48,6 @@ This illustrates why both signals matter. It does not establish an Android or re
 
 ## Acceptance checks
 
-On an Android phone and the Hisense, open a favorite site's home page, browse to episode A, cast it, return to the listing and queue episode B. Confirm that A keeps playing, B appears once in the queue, and a late preview from the listing never appears as B. Repeat with an in-page episode change and Back/Forward. Verify that clearing site data ends the saved website session without forgetting paired TVs or favorite sites.
+On an Android phone and a physical TV, open a favorite site's home page, browse to episode A, cast it, return to the listing and queue episode B. Confirm that A keeps playing, B appears once in the queue, and a late preview from the listing never appears as B. Repeat with an in-page episode change and Back/Forward. Verify that clearing site data ends the saved website session without forgetting paired TVs or favorite sites.
 
 Measure time and taps from opening a video page to the first TV frame, wrong selections and repeat sign-ins. Test Share, Paste, static MP4, a script-created player, click-triggered HLS, an embedded player, an expiring URL and a page with no usable media. Record discovery failures separately from playback failures.

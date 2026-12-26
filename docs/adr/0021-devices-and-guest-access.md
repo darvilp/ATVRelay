@@ -4,7 +4,7 @@
 
 ## Connect a computer from another room
 
-Keep the two agreed shortcuts. Scanning the guest QR starts a visit immediately. **Allow next connection** on the TV or connected trusted phone admits the first new browser to explicitly choose Connect. Display a countdown and Cancel. Neither shortcut requires a second approval.
+Scanning the guest QR starts a visit immediately. **Allow next connection** on the TV or connected trusted phone admits the first new browser to explicitly choose Connect. Display a countdown and Cancel. Neither shortcut requires a second approval.
 
 If the user clicks **Connect** on the PC first, a trusted phone at the desk can approve that specific request.
 
@@ -40,6 +40,6 @@ Disconnect, a TV network change or leaving ATVRelay on TV ends guest access earl
 
 ## Checks before shipping
 
-Use a real desktop bookmark, paired Android phone and the Hisense, then repeat with a TV emulator. Measure PC Connect to ready, phone taps and TV approvals in both orders. Target zero TV presses when the trusted phone approves. Try competing browser requests, a stale phone approval after TV denial, simultaneous approvals, a preloaded bookmark, network change and a revoked phone. Check both two-minute deadlines and the two-hour idle boundary. Confirm that a user action renews the visit and polling alone cannot. Reconnect after an address change. Verify exactly one visit per approval and no permanent browser trust.
+Use a real desktop bookmark, paired Android phone and a physical TV, then repeat with a TV emulator. Measure PC Connect to ready, phone taps and TV approvals in both orders. Target zero TV presses when the trusted phone approves. Try competing browser requests, a stale phone approval after TV denial, simultaneous approvals, a preloaded bookmark, network change and a revoked phone. Check both two-minute deadlines and the two-hour idle boundary. Confirm that a user action renews the visit and polling alone cannot. Reconnect after an address change. Verify exactly one visit per approval and no permanent browser trust.
 
 [Editable request layout](../design/guest-approval.svg) · [Editable TV layout](../design/tv-devices.svg) · Static examples with fictional device details. Runtime checks are pending.

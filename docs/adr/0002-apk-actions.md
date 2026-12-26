@@ -24,13 +24,13 @@ After Android confirms a successful install or update, show **Delete the downloa
 ## Platform integration
 
 1. Stage one complete standalone APK from a phone or PC, or fetch an approved public direct HTTPS URL. Keep private GitHub credentials on the sender. Display app, package and incoming version in the inbox when available. No separate metadata step is required. Exclude split APK sets, APKS, XAPK and AAB for now.
-2. Let Android check [update eligibility](https://developer.android.com/google/play/app-updates), including package identity, signing compatibility and version code. Android’s [reference installer distinguishes updates](https://android.googlesource.com/platform/frameworks/base/%2B/ce552219140802457c58437470c2ee4658240bc8/packages/PackageInstaller/res/values/strings.xml). The Hisense prompt and whether it shows both version numbers remain unverified.
+2. Let Android check [update eligibility](https://developer.android.com/google/play/app-updates), including package identity, signing compatibility and version code. Android’s [reference installer distinguishes updates](https://android.googlesource.com/platform/frameworks/base/%2B/ce552219140802457c58437470c2ee4658240bc8/packages/PackageInstaller/res/values/strings.xml). The Android installer prompt and whether it shows both version numbers remain unverified.
 3. If required, use Android’s [per-source install settings](https://developer.android.com/distribute/marketing-tools/alternative-distribution), then resume the same request. Prefer a [PackageInstaller session](https://developer.android.com/reference/android/content/pm/PackageInstaller.Session#commit(android.content.IntentSender)) with [user action required](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int)) where supported. Present Android’s confirmation on `STATUS_PENDING_USER_ACTION`. Only [`STATUS_SUCCESS`](https://developer.android.com/reference/android/content/pm/PackageInstaller#STATUS_SUCCESS) for that installation triggers the deletion question.
 4. Track the item and Android session together. Repeated HTTP requests, callbacks, restarts or returns from Settings must not duplicate installer or cleanup prompts. Never delete the file while installation is in progress.
 
 ## Acceptance checks
 
-On the Hisense and an emulator, try Send followed by manual Install, direct Install, a matching update, signer mismatch, first-use permission, cancel, failure and retry. Verify one system confirmation per attempt when allowed. Verify one cleanup question per success and none on failure. Check both Keep followed by manual deletion and Delete followed by launching the installed app.
+On a physical TV and an emulator, try Send followed by manual Install, direct Install, a matching update, signer mismatch, first-use permission, cancel, failure and retry. Verify one system confirmation per attempt when allowed. Verify one cleanup question per success and none on failure. Check both Keep followed by manual deletion and Delete followed by launching the installed app.
 
 ## Installer scope
 

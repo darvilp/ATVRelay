@@ -41,6 +41,6 @@ Show active and failed transfers separately from completed items, with progress 
 
 ## Checks before shipping
 
-On a TV emulator and the Hisense, send an APK from a desktop browser, disconnect the sender and request installation with the D-pad. Count presses separately from Android's permission and confirmation prompts. Test cancellation and success. Repeat with the sender's **Install** action and verify a single system prompt per attempt. While hovering over an action, complete another upload and check that OK still targets the intended item. Try long filenames, no URL handler, insufficient space, a queued file, a failed transfer and deletion of the last item. No runtime results yet.
+On a TV emulator and a physical TV, send an APK from a desktop browser, disconnect the sender and request installation with the D-pad. Count presses separately from Android's permission and confirmation prompts. Test cancellation and success. Repeat with the sender's **Install** action and verify a single system prompt per attempt. While hovering over an action, complete another upload and check that OK still targets the intended item. Try long filenames, no URL handler, insufficient space, a queued file, a failed transfer and deletion of the last item. No runtime results yet.
 
 Cancel Clear Inbox and check that everything remains. Then confirm while another item arrives and an existing file enters the queue. Verify both survive, the TV reports the actual space recovered and the installed app still opens.

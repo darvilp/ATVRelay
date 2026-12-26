@@ -41,6 +41,6 @@ Use the [Android TV focus guidance](https://developer.android.com/design/ui/tv/g
 
 Inbox counts completed items. Queue counts upcoming videos. Show recent arrivals only inside [Inbox](0016-tv-inbox.md). Keep filenames and link previews off the shared Home screen.
 
-## Check on the Hisense and emulator
+## Check on a physical TV and emulator
 
 Measure launch to Ready, scan to first receipt, repeat sends and D-pad presses. Try scanning from the couch at 720p and 1080p with a real phone. Try a desktop bookmark from another room. Confirm that a second guest can join after a phone reconnects, a used QR fails and one invitation admits only one PC. Check that a transfer finishing during navigation never redirects the next OK press. Test a changed address, denied LAN permission and reopening after sleep. These checks are pending.

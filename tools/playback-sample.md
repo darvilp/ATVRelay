@@ -1,6 +1,6 @@
 # ATVRelay playback check
 
-The private test package uses an original 40-second test card. Each video has a visible clock, a moving marker, two synthetic English speech tracks and eight numbered caption cues. There is no music. These files work offline after transfer.
+The offline test package uses an original 40-second test card. Each video has a visible clock, a moving marker, two synthetic English speech tracks and eight numbered caption cues. There is no music. These files work offline after transfer.
 
 1. Open ATVRelay on TV. Scan the guest QR, select **Drop to send or choose a file** and choose `ATVRelay-check.mp4`. Or open the TV address on a desktop and drop the file. Wait for the receipt.
 2. Use the TV remote to open Inbox and play the video. Press Up for controls. In **Audio & CC**, select the other English track. Listen for the voice saying “audio track two.” Turn captions on and check that the marker number changes every five seconds.

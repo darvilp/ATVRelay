@@ -31,7 +31,7 @@ Up and Down browse the settings. Right or OK enters the choices with the saved v
 - **About & diagnostics** on each app shows its version, local network permission and current connection status. On TV, include the receiver address when available. Exclude browsing history, media URLs, cookies and pairing secrets. Keep this local.
 - Apply changed defaults to new submissions. Preserve playing and already queued items. A per-video override remains attached to that item. For example, choosing mpv for one video leaves Automatic selected for the next one.
 - The sender submits an explicit action. If the TV was idle when the user selected the default Play action but a different video started before the request landed, refresh the sender's choices. Offer Add to queue or an explicit Play now against the current item. Avoid silently replacing the new video.
-- Keep access management in [Devices](0021-devices-and-guest-access.md) and deletion in [Inbox](0016-tv-inbox.md). Guest timeouts stay fixed. Retain the agreed foreground-only receiver and Remote-only hardware volume behavior.
+- Keep access management in [Devices](0021-devices-and-guest-access.md) and deletion in [Inbox](0016-tv-inbox.md). Guest timeouts stay fixed. Retain the foreground-only receiver and Remote-only hardware volume behavior.
 
 ## Updates
 
@@ -39,4 +39,4 @@ Open **About & diagnostics → Updates** to check [GitHub Releases](0023-github-
 
 ## Checks before shipping
 
-On the Hisense and an emulator, change the busy default and compare two phones, the browser and TV Inbox. Test an idle-to-busy race and a paused video. Queue two items, override one player, change a default and confirm existing playback and queue choices survive. Verify that the next submission uses the new default. Rename the TV, reconnect and check trust. Clear website data and check sign-out, favorites and pairing. Hardware checks are pending.
+On a physical TV and an emulator, change the busy default and compare two phones, the browser and TV Inbox. Test an idle-to-busy race and a paused video. Queue two items, override one player, change a default and confirm existing playback and queue choices survive. Verify that the next submission uses the new default. Rename the TV, reconnect and check trust. Clear website data and check sign-out, favorites and pairing. Hardware checks are pending.
