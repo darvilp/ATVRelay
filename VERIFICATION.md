@@ -1,13 +1,36 @@
-# ATVRelay private test build 0.1.0-dev
+# ATVRelay build verification
 
-This is a locally test-signed development build for Dan's first physical walkthrough. The APKs and source snapshot are private. The test key is excluded. Keep the same test keystore for in-place test upgrades. A build signed by a different key generally requires removal of this build, which clears private app data.
+## Persistent signing for 0.1.1-dev
+
+[Run 51887272259](https://github.com/darvilp/ATVRelay/actions/runs/51887272259) built commit [a51fcdb](https://github.com/darvilp/ATVRelay/commit/a51fcdb5b0e98e6c8fb0be8626549e7a8b6b1a0e) on 26 December 2026. The build, JVM tests, browser transfer test and [signing job](https://github.com/darvilp/ATVRelay/actions/runs/51887272259/job/160422269910) passed. Publication was skipped.
+
+Download [ATVRelay-signed](https://github.com/darvilp/ATVRelay/actions/runs/51887272259/artifacts/17889010546) while available. GitHub set its expiry to 9 January 2027 UTC. For a newer build, follow the [download instructions](README.md#try-the-private-build). These file hashes apply only to this run.
+
+| File | SHA-256 |
+| --- | --- |
+| ATVRelay-signed.zip | `aa608cf4edf5eff9f31fee6062156dff5c68cf2e61bf36488d6660ab3c6d92eb` |
+| ATVRelay-TV.apk | `476c326f4e66fd512fe73b6efc907639fb20e6e0d6e50ff9508c24bc987829e1` |
+| ATVRelay-Phone.apk | `97193a55cd3c477e7e25d2ff0f4799c904eda09ff8e39c518c6ffb75cc1a577b` |
+
+GitHub's artifact digest matched the upload log. Before upload, the signing job verified both non-debug APKs against the [pinned certificate](signing-cert.sha256) and checked `SHA256SUMS.txt`. A separate local audit found matching APK hashes and the same certificate. Both apps report version code 2. Device installation and in-place upgrades with this key still need testing.
+
+To check a download from this run, compare the ZIP hash above, extract it to a new directory and run these checks from the corresponding source checkout with Android build tools installed.
+
+~~~sh
+(cd /path/to/extracted && sha256sum --check SHA256SUMS.txt)
+tools/check-apks.sh /path/to/extracted
+~~~
+
+## Historical debug builds of 0.1.0-dev
+
+The GitHub prerelease and the local test build used different debug keys. Neither can upgrade in place to the persistent signer. See the [migration instructions](README.md#try-the-private-build) before uninstalling. The hashes, browser tests and emulator observations in this section apply to the **local debug build** only.
 
 | APK | Application ID | Minimum API | Target API |
 | --- | --- | --- | --- |
 | ATVRelay-TV.apk | `dev.atvrelay.tv` | 26 | 36 |
 | ATVRelay-Phone.apk | `dev.atvrelay.phone` | 29 | 36 |
 
-Both APKs use the local Android debug signer. Its certificate SHA-256 fingerprint is `d9d82128c8f0f530937127b7b0b4cb85bc38f636185e503f210a08227b518a77`. The file digests below check the bytes you received. They do not establish publisher trust.
+The local debug signer's certificate SHA-256 fingerprint was `d9d82128c8f0f530937127b7b0b4cb85bc38f636185e503f210a08227b518a77`.
 
 | Standalone file | SHA-256 |
 | --- | --- |
@@ -16,7 +39,7 @@ Both APKs use the local Android debug signer. Its certificate SHA-256 fingerprin
 
 Both APKs include arm64-v8a, armeabi-v7a, x86 and x86_64 libraries. The TV includes a Leanback launcher banner. Both apps use the same TV-and-play icon.
 
-## How to reproduce the checks
+### How to reproduce the debug checks
 
 In the dedicated workspace, load the supplied Android environment and run the commands below. On another computer use the Gradle wrapper and SDK versions in the README. The optional browser run uses Python Playwright, cryptography and Chromium. The phone APK should be assembled before the browser test to include the full-size transfer.
 
@@ -29,7 +52,7 @@ tools/check-apks.sh
 
 The two apps use Kotlin, Compose, Media3, libmpv on TV, OkHttp and Ktor/Netty. Durable receipts use atomically replaced app-private JSON records and the queue and settings use app-private preferences. Native pairing verifies a pinned public key and remembers a revocable device token. Only a digest is stored on TV. The phone encrypts its saved trust data. The clients poll small state snapshots. These are implementation choices for the first build in place of the planned Room, DataStore, mutual client certificates and event stream.
 
-## What the checks cover
+### What the checks cover
 
 - The receiver tests exercise one-use guest admission, idle expiry, native revocation, duplicate and conflicting item requests, lost responses, receipt ownership, interrupted uploads, staging, deletion and a local path injection attempt.
 - The media tests exercise playlist parsing, constrained relay references, byte-range handling, static DASH templates, queue ordering, stale commands, two audio tracks, resume keys, privacy on persistence, container checks and fallback limits.
@@ -37,7 +60,7 @@ The two apps use Kotlin, Compose, Media3, libmpv on TV, OkHttp and Ktor/Netty. D
 - The integration test opens a real Netty HTTP listener and TLS listener on loopback, using the TV's actual API, HTML, CSS, JavaScript and disk-backed Inbox. The test host substitutes Android UI, player and installer callbacks. It does not execute APK installation or decode video. Browser tests use the URL encoded in the guest QR. The test never needs external content.
 - The APK audit checks the signing certificate, size alignment, manifest permissions and launchers, archive integrity, required classes and native libraries. It compares the web files inside the TV APK directly with source. The TV contains mpv on four ABIs. The phone omits mpv.
 
-## Recorded results on 25 December 2026
+### Recorded results on 25 December 2026
 
 The combined build succeeded in the dedicated ATVRelay cloud with 29 passing JVM tests, zero skips and zero failures. The 29 include 9 phone, 3 protocol, 5 receiver, 11 playlist and 1 server integration test. No APK was installed by the integration test.
 
@@ -47,7 +70,7 @@ The combined build succeeded in the dedicated ATVRelay cloud with 29 passing JVM
 - **Media fixtures.** FFprobe reported H.264 video, two AAC tracks and a timed caption track for each roughly 40-second sample. These checks verify the supplied files. Physical TV playback remains unverified.
 - **Android runtime blocked.** The available host lacks KVM acceleration. A disposable API 36 phone emulator reached ADB after software boot, but Android restarted zygote after a network service exit. Shell and package-service readiness checks timed out. The emulator was shut down without installing or launching either app. Neither the Hisense nor a physical Android phone was connected.
 
-## Emulator retry and final build on 26 December 2026
+### Emulator retry and final debug build on 26 December 2026
 
 Both disposable x86 Android 10 devices ran on software emulation without KVM. Performance and launch times here do not predict Hisense behavior.
 

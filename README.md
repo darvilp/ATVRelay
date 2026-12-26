@@ -4,9 +4,9 @@ ATVRelay is a private Android TV and Google TV receiver with a built-in browser 
 
 ## Try the private build
 
-Sign in to GitHub and download both APKs from [Releases](https://github.com/darvilp/ATVRelay/releases) or the **ATVRelay-signed** artifact on a successful [Android APKs run](https://github.com/darvilp/ATVRelay/actions/workflows/android.yml). Unzip the artifact before installing. The [verification record](VERIFICATION.md) identifies the separately signed local test build and remaining hardware checks.
+Sign in to GitHub and open [Android APKs](https://github.com/darvilp/ATVRelay/actions/workflows/android.yml). Choose a `main` run with a successful **sign** job. Under **Artifacts**, download **ATVRelay-signed** and unzip it for the TV APK, phone APK and `SHA256SUMS.txt`. The `unsigned-internal` archive is for CI only. See the [verification record](VERIFICATION.md) for the checked build, signer and remaining hardware tests.
 
-**Upgrading from 0.1.0-dev or a debug build?** Save needed Inbox files first. The switch to stable signing requires uninstalling the old package once, which deletes local data and pairings. Reinstall and pair again. Starting with 0.1.1-dev, use signed builds for in-place upgrades. See [signing and recovery](docs/signing.md).
+**The GitHub prerelease `v0.1.0-dev` uses a debug key.** If you installed it or a local debug build, save any Inbox files you need before uninstalling the old app once. Uninstalling deletes local data and pairings. Install the new APK and pair again. Starting with `0.1.1-dev`, builds signed with the [persistent certificate](signing-cert.sha256) support in-place upgrades.
 
 1. Install **ATVRelay-TV.apk** on the TV using your existing sideload method. Open **ATVRelay TV** from the launcher. Keep it on screen while receiving. The first installation has to reach the TV through a different tool.
 2. Scan the guest QR with a phone camera, or type the displayed HTTP address on a computer. **Connect** requests one visit. Use **Allow next connection** on the TV or a trusted phone to preapprove one browser for two minutes.
