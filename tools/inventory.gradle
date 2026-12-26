@@ -1,0 +1,33 @@
+// Run with -I. External runtime artifacts only. Project code lives in this checkout.
+import java.security.MessageDigest
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+gradle.afterProject { p ->
+    if (p.name in ['phone', 'tv']) {
+        p.tasks.register('runtimeInventory') {
+            doLast {
+                def artifacts = p.configurations.releaseRuntimeClasspath.incoming.artifactView {
+                    componentFilter { it instanceof ModuleComponentIdentifier }
+                }.artifacts.artifacts
+                def rows = artifacts.collect { artifact ->
+                    def sha = MessageDigest.getInstance('SHA-256')
+                    artifact.file.withInputStream { stream ->
+                        def buf = new byte[65536]
+                        int n
+                        while ((n = stream.read(buf)) > 0) sha.update(buf, 0, n)
+                    }
+                    def id = artifact.id.componentIdentifier
+                    def base = id.group.startsWith('androidx.') ? 'https://dl.google.com/dl/android/maven2' :
+                        'https://repo.maven.apache.org/maven2'
+                    def url = "${base}/${id.group.replace('.', '/')}/${id.module}/${id.version}/"
+                    "${id.displayName}\t${sha.digest().encodeHex()}\t${url}${artifact.file.name}"
+                }.sort()
+                def file = p.rootProject.file("protocol/src/main/assets/licenses/${p.name}.tsv")
+                def manifest = "component\tsha256\tartifact\n" + rows.join('\n') + '\n'
+                if (p.hasProperty('writeInventory')) file.setText(manifest, 'UTF-8')
+                else if (file.getText('UTF-8') != manifest) throw new GradleException(
+                    "Runtime inputs changed for ${p.name}. Review licenses and regenerate with -PwriteInventory.")
+            }
+        }
+    }
+}

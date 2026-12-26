@@ -1,7 +1,6 @@
 package dev.atvrelay.protocol
 
 import okhttp3.Request
-import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import java.net.InetAddress
@@ -22,11 +21,5 @@ class PolicyTest {
             val error=runCatching { safeGet(Request.Builder().url(url).build()).close() }.exceptionOrNull()
             assertTrue(error?.message in setOf("Public HTTPS required","Non-public address"))
         }
-    }
-    @Test fun releaseChoiceRequiresRoleAndPublicStable() {
-        val r=JSONObject("""{"assets":[{"name":"ATVRelay-TV.apk","browser_download_url":"https://github.com/darvilp/ATVRelay/releases/download/v1/ATVRelay-TV.apk"}]}""")
-        assertEquals("ATVRelay-TV.apk",newerAsset(r,true).getString("name"))
-        assertTrue(runCatching { newerAsset(r,false) }.isFailure)
-        assertTrue(runCatching { newerAsset(r.put("prerelease",true),true) }.isFailure)
     }
 }

@@ -16,9 +16,9 @@ Run **Actions → Android APKs → Run workflow** on `main` without publishing. 
 
 ## Signing boundaries
 
-The build job compiles debug and release variants, exercises the browser and runs unit tests. Pull requests do not enter the signing job. Only private `main` builds use a fresh runner for signing. The keystore and password are supplied to one step, written to a restricted temporary directory and removed on exit. Signing runs separately from Gradle. The script checks the certificate before signing and checks each finished package again. Publishing uses a separate job without signing secrets.
+The build job compiles debug and release variants, exercises the browser and runs unit tests. Pull requests do not enter the signing job. Signing runs on a fresh runner only for pushes and manual runs on `main` in `darvilp/ATVRelay`. The workflow checks both repository name and numeric ID. Forks and pull requests only build and test. The keystore and password are supplied to one step, written to a restricted temporary directory and removed on exit. Signing runs separately from Gradle. The script checks the certificate before signing and checks each finished package again. Publishing uses a separate job without signing secrets.
 
-Without both secrets, an ordinary push can still build and test. A partial configuration or a requested prerelease with missing credentials fails. Restrict write access to trusted maintainers and review workflow changes. These are repository secrets. Branch conditions in this workflow alone cannot protect against someone with permission to author other workflows.
+Missing credentials fail the signing job. Select **none** for a signing test, **prerelease** for a development release or **stable** for a stable release. Restrict write access to trusted maintainers and review workflow changes. These are repository secrets. Branch conditions in this workflow alone cannot protect against someone with permission to author other workflows.
 
 ## Local signing and recovery
 

@@ -2,6 +2,12 @@
 
 25 December 2026 · **Public distribution once usable and self-updates on both devices accepted** · [Design overview](../architecture.md) · [Settings](0022-settings.md) · [Two APKs](0012-app-packaging.md)
 
+## Amendment for 0.1.3-dev
+
+Public GitHub releases now have two channels. Stable uses GitHub’s latest release. Development checks the 30 most recent releases and includes stable builds as well as `-dev` prereleases. Both ignore drafts and older Android version codes. A saved device choice takes priority over the installed build’s default. There is no automatic polling.
+
+CI writes a version-code marker in each release body after checking that the signed TV and phone packages agree. GitHub supplies asset sizes and SHA-256 digests. These replace the proposed extra manifest. The client requires the exact GitHub asset for its role and tag, then checks the bytes, installed package ID, matching signer, version name and strictly higher code. Android handles final confirmation. The current manual flow is in the [README](../../README.md#updating). The following original design includes future work such as automatic checks and installer result tracking.
+
 ## Decision
 
 Develop privately and use manual updates until ATVRelay is usable. Plan to make `darvilp/ATVRelay` public at that point. Changing visibility and publishing releases are separate future actions. Skip private-release integrations, GitHub sign-in and credentials in both apps.

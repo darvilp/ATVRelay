@@ -1,14 +1,24 @@
 # ATVRelay
 
-ATVRelay is a private Android TV and Google TV receiver with a built-in browser sender and a separate Android phone app. The project is at the first hardware-test stage. The priorities are low friction and reliable recovery.
+ATVRelay sends links, files and video to Android TV and Google TV over your local network. Use an ordinary browser for one-off transfers or the Android phone app for web video discovery, a queue and remote controls. No account or cloud service is required for LAN use.
 
-## Try the private build
+## Early alpha
 
-Sign in to GitHub for the [0.1.1-dev prerelease](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.1-dev). Native pairing can fail on this build before the TV shows an approval prompt. The guest browser worked on the same TV.
+[Download both APKs and checksums from GitHub Releases](https://github.com/darvilp/ATVRelay/releases) · [Matching source and licenses](THIRD_PARTY.md) · [Signing certificate](signing-cert.sha256)
 
-For newer builds, open [Android APKs](https://github.com/darvilp/ATVRelay/actions/workflows/android.yml) and choose a `main` run with a successful **sign** job. Under **Artifacts**, download **ATVRelay-signed** and unzip it for the TV APK, phone APK and `SHA256SUMS.txt`. The `unsigned-internal` archive is for CI only. See the [verification record](VERIFICATION.md) for the checked build, signer and remaining hardware tests.
+Install **ATVRelay-TV.apk** on the TV and **ATVRelay-Phone.apk** on your Android phone. Native pairing failed before approval on one Hisense setup. The phone retries interrupted requests once. The browser sender worked there for sending a message and requesting an APK install. Streaming and the full update flow still need physical testing.
+
+### Updating
+
+Install **0.1.3-dev** manually over signed 0.1.1-dev or 0.1.2-dev to start receiving development builds. Keep your existing data by installing over the previous release. The two apps check independently and can update in either order.
+
+- On TV open **Settings → About & updates**. On the phone open **Settings → Version & updates**.
+- Select **Channel** to choose **Development** for prereleases and stable releases, or **Stable** for stable releases only. Development builds default to Development. A saved selection persists on that device. Switching never downgrades the app.
+- Choose **Check now**, then **Download**. Allow installs from ATVRelay if Android asks, return and choose **Download** again. Confirm the installation on that device. Checks are manual. No GitHub login or pairing is needed for public releases.
 
 **The GitHub prerelease `v0.1.0-dev` uses a debug key.** If you installed it or a local debug build, save any Inbox files you need before uninstalling the old app once. Uninstalling deletes local data and pairings. Install the new APK and pair again. Starting with `0.1.1-dev`, builds signed with the [persistent certificate](signing-cert.sha256) support in-place upgrades.
+
+## First connection
 
 1. Install **ATVRelay-TV.apk** on the TV using your existing sideload method. Open **ATVRelay TV** from the launcher. Keep it on screen while receiving. The first installation has to reach the TV through a different tool.
 2. Scan the guest QR with a phone camera, or type the displayed HTTP address on a computer. **Connect** requests one visit. Use **Allow next connection** on the TV or a trusted phone to preapprove one browser for two minutes.
@@ -31,7 +41,7 @@ From Android Share, choose streaming for a seekable video or explicitly copy it 
 - The first version uses private IPv4 Wi-Fi or Ethernet addresses. TV ports are 8844 for HTTP and 8845 for pinned HTTPS. The active phone relay uses 8846. No incoming internet access, root, account, ADB or public companion page is needed for normal use.
 - Leaving the TV app stops receiving and ends browser visits. Paired phones can reconnect. Guest idle timeout is two hours. Failed incomplete uploads restart from byte zero. A retry with an active receipt should reuse the item. Check Inbox after the visit ends.
 - Use public HTTPS for direct video and download. No general LAN proxy, DRM circumvention, screen mirroring, transcoding, protected-content extraction, Google Cast, DLNA or FCast. Site-specific session renewal is outside this build. Phone relay is limited to supported clear HLS, static DASH layouts, progressive media and seekable phone files. Phone lock or network changes can interrupt it.
-- Use standalone signed APKs. No split sets or unattended installs. Each app can check for public GitHub updates manually. During private development, install test updates by hand. Debug signing is for private evaluation only.
+- Use standalone signed APKs. No split sets or unattended installs. Each app can check for public GitHub updates manually. The updater rejects mismatched packages, signers and downgrades.
 
 ## Build and test
 
@@ -49,11 +59,11 @@ ATV_BROWSER_TEST=1 ./gradlew :tv:testDebugUnitTest --tests dev.atvrelay.tv.WebTe
 
 ## GitHub builds
 
-The [Android workflow](.github/workflows/android.yml) runs on pushes and pull requests to `main`. It builds both apps and runs JVM and browser tests. After [one-time signing setup](docs/signing.md), private `main` builds also sign, audit and save both release APKs with `SHA256SUMS.txt` for 14 days. Pull requests only build and test. For a fresh build, select **Actions → Android APKs → Run workflow**.
+The [Android workflow](.github/workflows/android.yml) builds and tests pushes and pull requests to `main`. Only trusted pushes or manual runs on this repository’s `main` can sign. The [signing job](docs/signing.md) verifies both non-debug APKs against the pinned certificate. Pull requests and forks never enter this job.
 
-To publish a private test build, run the workflow manually on `main` and select **Publish both APKs as a private prerelease**. The release job uses the same checked files and only runs for a private repository. It takes the tag from both apps' shared version name, such as `v0.1.1-dev`. Existing tags are preserved. For the next release, increase the version code and set a new matching prerelease version name in both app modules.
+To publish, increment both version codes together and set the same new version name. In **Actions → Android APKs → Run workflow** choose `main`. Select **prerelease** for a name like `0.1.3-dev`, **stable** for a name like `0.1.3`, or **none** to build and sign only. The release job protects existing tags. Keep its version-code marker in the notes so the apps can check eligibility before downloading.
 
-[Build verification](VERIFICATION.md) · [Architecture and ADRs](docs/architecture.md) · [Private HTTP contract](WIRE.md) · [Device acceptance](docs/acceptance.md) · [Generate synthetic media](tools/playback-sample.md)
+[Build verification](VERIFICATION.md) · [Architecture and ADRs](docs/architecture.md) · [LAN HTTP contract](WIRE.md) · [Device acceptance](docs/acceptance.md) · [Generate synthetic media](tools/playback-sample.md)
 
 ## License
 

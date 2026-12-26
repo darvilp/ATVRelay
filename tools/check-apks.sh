@@ -46,6 +46,9 @@ for role, label in [('tv','TV'),('phone','Phone')]:
         dex=[n for n in names if n.startswith('classes') and n.endswith('.dex')]
         assert any(('Ldev/atvrelay/'+role+'/MainActivity;').encode() in f.read(n) for n in dex)
         assert not any(n.lower().endswith(('.jks','.keystore','.pem','.p12','.pk8','.pfx','.key')) for n in names)
+        notices=Path('protocol/src/main/assets/licenses')
+        for required in ['SOURCES.md', 'GPL-3.0.txt', 'libmpv-android.txt', 'tv.tsv', 'phone.tsv']:
+            assert f.read('assets/licenses/'+required)==(notices/required).read_bytes()
         engines=[n for n in names if n.endswith('/libmpv.so')]
         if role=='tv':
             for asset in ['index.html','style.css','app.js']:
