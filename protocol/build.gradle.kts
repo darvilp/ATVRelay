@@ -13,7 +13,7 @@ dependencies {
         // Ktor pulls in desktop QUIC binaries. Both Android servers use HTTP/1.1.
         exclude(group = "io.netty", module = "netty-codec-native-quic")
     }
-    api("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    api("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     api("com.google.zxing:core:3.5.3")
     api("androidx.core:core-ktx:1.16.0")
     testImplementation("junit:junit:4.13.2")
