@@ -1,0 +1,238 @@
+package dev.atvrelay.phone
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+internal fun routeName(route: String) = when(route) {
+    "phone" -> "Through phone"
+    "local" -> "Saved on TV"
+    else -> "Direct"
+}
+
+@Composable
+private fun ActiveTitle(m: PhoneModel) {
+    val s = m.state
+    val engine = s.optString("player")
+    val quality = s.rows("tracks").firstOrNull { it.optString("type")=="quality" && it.optBoolean("selected") }
+    val detail = listOfNotNull(players[engine] ?: engine, routeName(s.optString("route")),
+        quality?.optString("label")).filter(String::isNotBlank)
+    Heading(s.optString("title").take(100),24)
+    Hint(detail.joinToString(" · "))
+    if (s.optString("message").isNotEmpty()) Hint(s.optString("message"),color=Mint)
+}
+
+@Composable
+internal fun RemoteScreen(m: PhoneModel) {
+    val s=m.state
+    val id=m.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(19.dp),
+        verticalArrangement=stack) {
+        if(!m.connected || id.isEmpty()) {
+            Heading("Remote")
+            Hint(if(!m.connected) "Choose a TV to control playback." else "Choose a video in Browse or open the queue.")
+            if (!m.connected) Action("Choose TV",full,primary=true) { m.sheet=Sheet.Devices }
+            else Action("Up next · ${m.queue.size}", full) { m.tab=Tab.Queue }
+            return@Column
+        }
+        Hint(if(m.busy) "Now playing" else "Resume",color=Mint)
+        ActiveTitle(m)
+        val seekable = s.optBoolean("seekable")
+        val duration=s.optLong("duration").coerceAtLeast(0)
+        val pos=s.optLong("position").coerceAtLeast(0)
+        val external = s.optString("player")=="external"
+        if (external) {
+            Hint("Control this video in the external TV app.")
+        } else if (!m.busy) {
+            Row(full,horizontalArrangement=stack) {
+                Action("Resume",Modifier.weight(1f),primary=true){m.control("play")}
+                Action("Start over",Modifier.weight(1f)){m.control("restart")}
+            }
+        } else key(id) {
+            var drag by remember { mutableStateOf<Float?>(null) }
+            if (duration>0) {
+                Column {
+                    Slider(value=drag ?: (pos/duration.toFloat()).coerceIn(0f,1f),
+                        modifier=full.semantics { contentDescription="Playback position" },
+                        onValueChange={ drag=it }, enabled=seekable,
+                        onValueChangeFinished={ drag?.let { m.control("seek",(it*duration).toLong(),id) };drag=null })
+                    Row(full,horizontalArrangement=Arrangement.SpaceBetween) {
+                        Hint(duration(drag?.let { (it*duration).toLong() } ?: pos))
+                        Hint(duration(duration))
+                    }
+                }
+            }
+            if(s.optBoolean("live")) TextButton({m.control("live")}) {Text("Go live")}
+            Row(full,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+                IconAction("Previous", Icons.AutoMirrored.Filled.ArrowBack) { m.control("previous") }
+                TextButton({m.control("seek",(pos-10000).coerceAtLeast(0))},
+                    enabled=seekable,modifier=Modifier.width(49.dp),contentPadding=PaddingValues(1.dp)) {Text("−10",fontSize=16.sp)}
+                PausePlay(m,true)
+                TextButton({m.control("seek",pos+10000)},enabled=seekable,modifier=Modifier.width(49.dp),
+                    contentPadding=PaddingValues(1.dp)) {Text("+10",fontSize=16.sp)}
+                IconAction("Next", Icons.AutoMirrored.Filled.ArrowForward,m.queue.isNotEmpty()) {m.control("next")}
+            }
+            val volume = s.optInt("volume",-1)
+            if(volume in 0..100) {
+                var volumeDrag by remember { mutableStateOf<Float?>(null) }
+                Row(full,horizontalArrangement=Arrangement.SpaceBetween) {
+                    Text(s.optString("volumeTarget","TV volume"),fontWeight=FontWeight.SemiBold)
+                    Hint("${volumeDrag?.toInt() ?: volume}%")
+                }
+                Slider(value=volumeDrag ?: volume.toFloat(),onValueChange={volumeDrag=it},valueRange=0f..100f,
+                    modifier=full.semantics { contentDescription="Volume" },
+                    onValueChangeFinished={ volumeDrag?.let { m.control("volume",it.toInt(),id) };volumeDrag=null })
+            } else Hint("Use TV remote for volume")
+            Row(full,horizontalArrangement=stack) {
+                Action("Audio & CC",Modifier.weight(1f)) {m.sheet=Sheet.Tracks}
+                Action("Options",Modifier.weight(1f)) {m.sheet=Sheet.Options}
+            }
+            if(s.optString("message").isNotBlank() && !s.optBoolean("playing"))
+                Action("Retry",full) { m.control("retry") }
+        }
+        Row(full,horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=Alignment.CenterVertically) {
+            TextButton({m.tab=Tab.Queue}) {Text("Up next · ${m.queue.size}")}
+            if (m.busy) TextButton({m.control("stop")}) {Text("Stop",color=Rose)}
+        }
+    }
+}
+
+@Composable
+internal fun Tracks(m: PhoneModel, sheet: Sheet) {
+    val s=m.state
+    val id = m.current
+    if (!m.connected || !m.busy) { Hint("No active TV playback."); return }
+    val types=if(sheet==Sheet.Tracks) listOf("audio","captions") else listOf("quality")
+    types.forEach { type ->
+        Heading(type.replaceFirstChar { it.uppercase() },18)
+        val tracks = s.rows("tracks").filter {it.optString("type")==type}
+        if(tracks.isEmpty()) Hint("No choices available.")
+        tracks.forEach { track ->
+            Row(full.clickable { m.control("track",track.getString("id"),id) }.padding(vertical=8.dp),
+                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=stack) {
+                RadioButton(track.optBoolean("selected"),null)
+                Text(track.optString("label"))
+            }
+        }
+    }
+    if(sheet==Sheet.Options) {
+        MenuChoice("Speed",s.optDouble("speed",1.0).toString(),
+            listOf("0.5","0.75","1.0","1.25","1.5","1.75","2.0").associateWith { "$it×" }) {
+            m.control("speed",it,id)
+        }
+        MenuChoice("Player",s.optString("player"), players) { m.control("player",it,id) }
+        val options = buildMap {
+            if (s.optBoolean("supportsDirect")) put("direct","Direct")
+            if (s.optBoolean("supportsRelay") && RelayService.owns(id)) put("phone","Through phone")
+        }
+        if (options.size>1) MenuChoice("Route",s.optString("route"),options) {
+            if (it=="phone") RelayService.approve(id)
+            m.control("route",it,id)
+        }
+    }
+}
+
+@Composable
+internal fun QueueScreen(m: PhoneModel) {
+    var clear by remember { mutableStateOf(false) }
+    var chosen by remember { mutableStateOf("") }
+    val rows=m.queue
+    val rev=m.state.optLong("revision")
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=stack) {
+        Heading("Queue")
+        if(!m.connected) {
+            Action("Choose TV",full,primary=true){m.sheet=Sheet.Devices}
+            return@Column
+        }
+        if(m.current.isNotEmpty()) {
+            Column(full.clip(RoundedCornerShape(18.dp)).background(Tile)
+                .clickable { m.tab=Tab.Remote }.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                Hint(if (m.busy) "Now playing" else "Resume", color=Mint)
+                ActiveTitle(m)
+            }
+        }
+        Row(full,horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=Alignment.CenterVertically) {
+            Heading("Up next",22)
+            if(rows.isNotEmpty()) TextButton({clear=true}) {Text("Clear upcoming")}
+        }
+        if(rows.isEmpty()) Hint("Nothing queued")
+        if(m.undo.isNotEmpty()) {
+            val undoId = m.undo
+            TextButton({m.control("undo",id=undoId,revision=rev)}) {Text("Removed · Undo")}
+        }
+        rows.forEachIndexed { i,row ->
+            val id=row.optString("id")
+            key(id) {
+                var offset by remember(rev) { mutableFloatStateOf(0f) }
+                fun edit(command: String) {
+                    m.control(command,id=id,revision=rev)
+                    chosen=""
+                }
+                Column(full.clip(RoundedCornerShape(15.dp)).background(Tile).padding(6.dp)) {
+                    Row(full,verticalAlignment=Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).pointerInput(id,rev) {
+                            detectVerticalDragGestures(
+                                onDragStart={ offset=0f },
+                                onDragCancel={offset=0f},
+                                onDragEnd={
+                                    if (offset < -20.dp.toPx() && i>0) edit("up")
+                                    if (offset > 20.dp.toPx() && i<rows.lastIndex) edit("down")
+                                    offset=0f
+                                }
+                            ) { change, dy -> change.consume(); offset+=dy }
+                        },contentAlignment=Alignment.Center) {
+                            Icon(if (offset==0f) Icons.Default.Menu else if(offset<0) Icons.Default.KeyboardArrowUp
+                                else Icons.Default.KeyboardArrowDown,"Drag to move one place",tint=Dim)
+                        }
+                        Row(Modifier.weight(1f).clickable { chosen=if(chosen==id) "" else id }.padding(9.dp),
+                            verticalAlignment=Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(row.optString("title"),fontWeight=FontWeight.SemiBold, maxLines=2,overflow=TextOverflow.Ellipsis)
+                                if(row.optBoolean("needsPhone")) Hint("Needs phone",color=Rose)
+                            }
+                            Icon(Icons.Default.MoreVert,"Queue actions",tint=Mint)
+                        }
+                    }
+                    if(chosen==id) {
+                        Row(full,horizontalArrangement=Arrangement.SpaceAround) {
+                            TextButton({edit("start")}) {Text("Play now")}
+                            TextButton({edit("first")}, enabled=i>0) {Text("Play next")}
+                        }
+                        Row(full,horizontalArrangement=Arrangement.SpaceAround) {
+                            IconAction("Move up", Icons.Default.KeyboardArrowUp,i>0) {edit("up")}
+                            IconAction("Move down", Icons.Default.KeyboardArrowDown,i<rows.lastIndex) {edit("down")}
+                            TextButton({edit("remove")}) {Text("Remove",color=Rose)}
+                        }
+                    }
+                }
+            }
+        }
+        if(clear) {
+            val initial = remember { rev }
+            AlertDialog(onDismissRequest={clear=false},title={Text("Clear upcoming videos?")},
+                text={Text("The current video and files in Inbox will stay available.")},
+                confirmButton={TextButton({ m.control("clear",revision=initial); clear=false }){Text("Clear")}},
+                dismissButton={TextButton({clear=false}){Text("Cancel")}})
+        }
+    }
+}

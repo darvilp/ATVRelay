@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="2160" viewBox="0 0 1920 2160" role="img" aria-labelledby="title desc">
+  <title id="title">ATVRelay TV player and Up Next</title>
+  <desc id="desc">Two static 16 by 9 layouts. The first shows playback controls. The second shows the queue over the same original illustrated lake scene.</desc>
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#293557"/><stop offset=".36" stop-color="#a16b85"/><stop offset=".69" stop-color="#fd9668"/><stop offset="1" stop-color="#ffe799"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffef9b" stop-opacity=".95"/><stop offset=".35" stop-color="#ffbb68" stop-opacity=".61"/><stop offset="1" stop-color="#ff9875" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#fdb583"/><stop offset=".38" stop-color="#a9788b"/><stop offset="1" stop-color="#28485f"/>
+    </linearGradient>
+    <linearGradient id="waterlight" x2="0" y2="1">
+      <stop stop-color="#ffed9a"/><stop offset="1" stop-color="#ffb463" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#061322" stop-opacity="0"/><stop offset=".46" stop-color="#061322" stop-opacity=".77"/><stop offset="1" stop-color="#070f19" stop-opacity=".99"/>
+    </linearGradient>
+    <linearGradient id="panel" x2="1" y2="1">
+      <stop stop-color="#152f40"/><stop offset="1" stop-color="#0a1522"/>
+    </linearGradient>
+    <path id="fir" d="M0-120l-7 22 4-1-11 19 7-3-14 22 11-4-15 24 13-5-18 23 13-4L-33-5l30-5v10h6v-10l30 4-16-19 12 1-18-23 14 6-15-24 10 3-13-21 8 3L3-99l4 1Z"/>
+    <path id="bird" d="M-20-4Q-8-6 0 2Q8-8 23-10Q9-4 0 8Q-10 0-20-4Z"/>
+    <clipPath id="frame"><rect width="1920" height="1080"/></clipPath>
+    <g id="scene" clip-path="url(#frame)">
+      <rect width="1920" height="553" fill="url(#dusk)"/>
+      <circle cx="664" cy="364" r="534" fill="url(#glow)"/>
+      <g fill="#ffccc0" opacity=".31">
+        <path d="M0 119Q228 169 419 170l-94 6 222 33C360 195 187 184 0 152Z"/>
+        <path d="M2 206q283 69 505 59l-122 12 150 12Q257 275 0 231Z"/>
+        <path d="M1920 56q-220 132-727 159l186 7-327 38q228-5 398-32l-63 23 533-93Z"/>
+        <path d="M886 262q-136 22-355 4l71 12-112 5Q694 304 886 262Z"/>
+      </g>
+      <circle cx="664" cy="364" r="85" fill="#fff5bd"/>
+      <g fill="#452d44">
+        <use href="#bird" transform="translate(873 201) scale(.93)"/>
+        <use href="#bird" transform="translate(943 175) rotate(-8) scale(.62)"/>
+        <use href="#bird" transform="translate(993 225) rotate(9) scale(.49)"/>
+      </g>
+      <path fill="#ae6570" d="M0 273 128 225 267 352 401 315 482 389 503 377 583 426 669 453 792 409 827 413 928 344 954 351 1112 227 1212 300 1273 289 1351 366 1480 319 1738 245 1920 279V553H0Z"/>
+      <path fill="#724f68" d="M619 515 745 464 813 455 947 378 968 383 1108 231 1126 272 1187 319 1200 347 1336 419 1551 309 1920 314V553H617Z"/>
+      <path fill="#ffc38a" d="m1111 226-157 124-27-8-56 45 57-26 29 5 71-35-19 30 71-78-12 31 43-43 31 17Z"/>
+      <path fill="#704760" d="M0 282 159 312 221 363 248 355 357 415 381 407 447 443 559 465 630 503 790 528 0 560Z"/>
+      <path fill="#473951" d="M0 186 138 288 190 298 244 362 404 436 431 468 610 514 701 535 0 575Z"/>
+      <path fill="#423950" d="M703 532 861 487 927 488 1052 432 1091 428 1237 373 1366 281 1478 312 1648 185 1741 221 1920 166V559H696Z"/>
+      <path fill="#223548" d="M818 540 1005 494 1200 461 1356 390 1542 398 1780 252 1920 242V586H775Z"/>
+      <rect y="536" width="1920" height="544" fill="url(#lake)"/>
+      <path fill="#64506a" opacity=".73" d="M0 536h627l-245 25 169 5-389 116L0 672ZM1920 536H820l156 19-86 9 244 48-79 5 865 228Z"/>
+      <path fill="url(#waterlight)" d="M594 536h137l-37 9 54 7-135 4 88 7-18 5 78 5-169 9 127 6-6 9 63 4-183 7 114 8-116 6 150 8-197 16 126 4-22 7 152 7-193 20 117 3-47 11 67 11-249 18 123 4-25 13 157 6-284 21 296 22-166 39-93-7 48-75-38-42 42-44-9-55 22-18Z"/>
+      <path d="M240 603h303m291 7h310m-216 57h220m-435 7h88m-230-43h147m160-68h221M125 738h445m212-27h659" stroke="#ffc599" stroke-width="3" opacity=".56"/>
+      <path d="M0 410 137 431 234 501 433 519 548 547 353 554 414 561 189 579 256 594 0 673ZM1920 325l-217 48-327 106-141 11-124 42-117 18 436 19 490 134Z" fill="#132a3c"/>
+      <g fill="#132a3c">
+        <use href="#fir" transform="translate(0 530) scale(2.57 2.57)"/>
+        <use href="#fir" transform="translate(84 507) scale(1.50 1.50)"/>
+        <use href="#fir" transform="translate(120 513) scale(1.89 1.89)"/>
+        <use href="#fir" transform="translate(199 520) scale(1.18 1.18)"/>
+        <use href="#fir" transform="translate(238 534) scale(0.91 0.91)"/>
+        <use href="#fir" transform="translate(289 542) scale(1.02 1.02)"/>
+        <use href="#fir" transform="translate(320 542) scale(0.65 0.65)"/>
+        <use href="#fir" transform="translate(371 535) scale(0.47 0.47)"/>
+        <use href="#fir" transform="translate(401 540) scale(0.60 0.60)"/>
+        <use href="#fir" transform="translate(451 544) scale(0.33 0.33)"/>
+        <use href="#fir" transform="translate(478 543) scale(0.25 0.25)"/>
+        <use href="#fir" transform="translate(1250 523) scale(0.81 0.81)"/>
+        <use href="#fir" transform="translate(1288 525) scale(0.65 0.65)"/>
+        <use href="#fir" transform="translate(1320 515) scale(0.78 0.78)"/>
+        <use href="#fir" transform="translate(1360 512) scale(1.27 1.27)"/>
+        <use href="#fir" transform="translate(1414 510) scale(0.86 0.86)"/>
+        <use href="#fir" transform="translate(1477 497) scale(1.57 1.57)"/>
+        <use href="#fir" transform="translate(1543 507) scale(2.28 2.28)"/>
+        <use href="#fir" transform="translate(1610 479) scale(1.57 1.57)"/>
+        <use href="#fir" transform="translate(1663 487) scale(1.98 1.98)"/>
+        <use href="#fir" transform="translate(1720 450) scale(1.82 1.82)"/>
+        <use href="#fir" transform="translate(1791 450) scale(2.38 2.38)"/>
+        <use href="#fir" transform="translate(1875 470) scale(3.20 3.20)"/>
+        <use href="#fir" transform="translate(1917 485) scale(2.25 2.25)"/>
+      </g>
+      <g fill="#081c2d">
+        <path d="M0 623q160 0 444 113l215 41 210 172 426-146 318-106 307-96v479H0Z"/>
+        <use href="#fir" transform="translate(30 760) scale(4.66 5.68)"/>
+        <use href="#fir" transform="translate(107 730) scale(3.24 3.24)"/>
+        <use href="#fir" transform="translate(182 720) scale(2.05 2.05)"/>
+        <use href="#fir" transform="translate(231 734) scale(1.64 1.64)"/>
+        <use href="#fir" transform="translate(276 764) scale(2.31 2.31)"/>
+        <use href="#fir" transform="translate(393 802) scale(1.63 1.63)"/>
+        <use href="#fir" transform="translate(478 839) scale(1.54 1.54)"/>
+        <use href="#fir" transform="translate(1510 784) scale(2.33 2.33)"/>
+        <use href="#fir" transform="translate(1602 820) scale(3.93 3.93)"/>
+        <use href="#fir" transform="translate(1697 752) scale(2.37 2.37)"/>
+        <use href="#fir" transform="translate(1770 709) scale(4.20 4.20)"/>
+        <use href="#fir" transform="translate(1866 722) scale(5.14 5.14)"/>
+        <use href="#fir" transform="translate(1920 724) scale(3.81 3.81)"/>
+      </g>
+    </g>
+    <g id="skip10" stroke="#f5faff" stroke-linejoin="round" fill="none" stroke-width="4" stroke-linecap="round">
+      <path d="M17-14a23 23 0 1 0 6 16M17-26v12H5"/>
+    </g>
+    <g id="next" fill="#f4f8fd"><path d="M-20-21 10 0-20 21Z"/><rect x="13" y="-21" width="7" height="42" rx="2"/></g>
+  </defs>
+  <g id="now-playing" font-family="Noto Sans, sans-serif" fill="#f7faff">
+    <use href="#scene"/>
+    <rect y="400" width="1920" height="680" fill="url(#shade)"/>
+    <text x="112" y="702" font-size="66" font-weight="bold" letter-spacing="-1.2">Last Light on the Lake</text>
+    <text x="116" y="765" font-size="35" fill="#c2d8e4">ExoPlayer  ·  Direct  ·  1080p</text>
+    <text x="1804" y="766" text-anchor="end" font-size="36" font-family="Noto Sans Mono, monospace">12:40<tspan fill="#bccdd9">&#160;/ 32:00</tspan></text>
+    <g transform="translate(116 814)">
+      <rect width="1688" height="10" rx="5" fill="#5e7181"/>
+      <rect width="862" height="10" rx="5" fill="#a8bac6"/>
+      <rect width="668" height="10" rx="5" fill="#7cefd4"/>
+      <circle cx="668" cy="5" r="16" fill="#7cefd4"/>
+    </g>
+    <g transform="translate(0 932)">
+      <use href="#next" transform="translate(143 0) scale(-1 1)"/>
+      <use href="#skip10" transform="translate(252 0) scale(-1 1)"/>
+      <text x="252" y="9" font-size="21" font-weight="bold" text-anchor="middle">10</text>
+      <circle cx="374" r="65" fill="none" stroke="#f6fffd" stroke-width="4"/>
+      <circle cx="374" r="56" fill="#83f0d8"/>
+      <rect x="356" y="-21" width="12" height="42" rx="3" fill="#092e2d"/>
+      <rect x="380" y="-21" width="12" height="42" rx="3" fill="#092e2d"/>
+      <use href="#skip10" transform="translate(496 0)"/>
+      <text x="496" y="9" font-size="21" font-weight="bold" text-anchor="middle">10</text>
+      <use href="#next" transform="translate(605 0)"/>
+      <rect x="696" y="-18" width="36" height="36" rx="5" fill="#f4f8fd"/>
+      <g transform="translate(823)" stroke="#f4f8fd" stroke-width="4" stroke-linecap="round" fill="none">
+        <path d="M-25-8h10L-2-20v40L-15 8h-10Z" fill="#f4f8fd" stroke-linejoin="round"/>
+        <path d="M8-11Q19 0 8 11M17-20Q36 0 17 20"/>
+      </g>
+      <g fill="#1b303f" stroke="#3e5665" stroke-width="2">
+        <rect x="956" y="-47" width="300" height="94" rx="47"/>
+        <rect x="1276" y="-47" width="245" height="94" rx="47"/>
+        <rect x="1541" y="-47" width="263" height="94" rx="47"/>
+      </g>
+      <g fill="none" stroke="#dce9ef" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="992" y="-16" width="44" height="32" rx="5"/>
+        <path d="M1001-4h10m8 0h8m-26 9h6m8 0h12M1316-10h6m14 0h21m-41 20h21m14 0h6"/>
+        <circle cx="1329" cy="-10" r="6"/><circle cx="1344" cy="10" r="6"/>
+        <path d="M1576-13h37M1576 0h19m-19 13h14M1603 0l12 8-12 8Z"/>
+      </g>
+      <g font-size="33">
+        <text x="1058" y="12">Audio &amp; CC</text>
+        <text x="1374" y="12">Options</text>
+        <text x="1631" y="12">Queue</text>
+        <text x="1754" y="12" font-weight="bold" fill="#82f0d9">3</text>
+      </g>
+    </g>
+  </g>
+  <g id="up-next" transform="translate(0 1080)" font-family="Noto Sans, sans-serif" fill="#f7faff">
+    <use href="#scene"/>
+    <rect width="1920" height="1080" fill="#07131d" opacity=".12"/>
+    <rect x="1080" width="840" height="1080" fill="url(#panel)" opacity=".99"/>
+    <text x="1146" y="115" font-size="32" fill="#86efdc" font-weight="bold">Now playing</text>
+    <text x="1144" y="183" font-size="48" font-weight="bold" letter-spacing="-1">Last Light on the Lake</text>
+    <g transform="translate(1146 224)">
+      <rect width="660" height="9" rx="4.5" fill="#5e7181"/>
+      <rect width="261" height="9" rx="4.5" fill="#7cefd4"/>
+    </g>
+    <text x="1144" y="360" font-size="54" font-weight="bold" letter-spacing="-1.3">Up next</text>
+    <text x="1806" y="356" text-anchor="end" font-size="32" fill="#bdd2e0">3 videos</text>
+      <g transform="translate(1146 411)">
+        <rect x="-9" y="-9" width="678" height="150" rx="32" stroke="#f6fffd" stroke-width="4" fill="none"/>
+        <rect width="660" height="132" rx="23" fill="#83f0d8"/>
+        <text x="33" y="56" font-size="37" font-weight="bold" fill="#092e2d">Across the Ridge</text>
+        <text x="33" y="103" font-size="31" fill="#17534e">18:24   ·   Saved on TV</text>
+        <path d="M601 55l11 11-11 11" fill="none" stroke="#092e2d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g transform="translate(1146 565)">
+        <rect width="660" height="132" rx="23" fill="#203747"/>
+        <text x="33" y="56" font-size="37" font-weight="bold" fill="#f6fafc">Forest Walk</text>
+        <text x="33" y="103" font-size="31" fill="#c1d6df">09:54   ·   Needs phone</text>
+        <path d="M601 55l11 11-11 11" fill="none" stroke="#e5f5fc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g transform="translate(1146 719)">
+        <rect width="660" height="132" rx="23" fill="#203747"/>
+        <text x="33" y="56" font-size="37" font-weight="bold" fill="#f6fafc">Clouds at Dawn</text>
+        <text x="33" y="103" font-size="31" fill="#c1d6df">25:15   ·   Direct</text>
+        <path d="M601 55l11 11-11 11" fill="none" stroke="#e5f5fc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    <g transform="translate(1146 903)">
+      <rect width="312" height="90" rx="45" fill="#1b303f" stroke="#49616e" stroke-width="2"/>
+      <text x="156" y="57" font-size="32" text-anchor="middle">Clear upcoming</text>
+    </g>
+  </g>
+</svg>

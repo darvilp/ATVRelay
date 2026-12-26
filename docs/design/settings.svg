@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1556" height="648" viewBox="0 0 1556 648" role="img" aria-labelledby="title desc">
+  <title id="title">ATVRelay Settings on TV and phone</title>
+  <desc id="desc">The TV selects the default player, busy behavior and TV name. The phone sets its own route for web video. Both screens show Automatic selected.</desc>
+  <defs>
+    <radialGradient id="background" cx="83%" cy="21%" r="91%">
+      <stop stop-color="#144449"/>
+      <stop offset=".52" stop-color="#0e232e"/>
+      <stop offset="1" stop-color="#0a121e"/>
+    </radialGradient>
+  </defs>
+  <g id="tv" transform="scale(.6)">
+  <rect width="1920" height="1080" fill="url(#background)"/>
+  <g font-family="Noto Sans, sans-serif" fill="#f6fafc">
+    <g transform="translate(115 78)" stroke="#75f0d1" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path d="M2 18V8Q2 2 8 2h48q6 0 6 6v31q0 6-6 6H37M18 55h28"/>
+      <path d="M2 44h8V30H2Zm15 0h8V20h-8Z" fill="#75f0d1" stroke="none"/>
+      <path d="m35 13 15 10-15 10Z" fill="#75f0d1" stroke="none"/>
+    </g>
+    <text x="201" y="123" font-size="46" font-weight="bold" letter-spacing="-1.5">ATVRelay</text>
+    <g transform="translate(1456 75)">
+      <rect width="350" height="67" rx="34" fill="#0b262b" stroke="#347167" stroke-width="2"/>
+      <circle cx="39" cy="34" r="9" fill="#76f5cf"/>
+      <text x="65" y="45" font-size="32" fill="#c5ffea">Ready to receive</text>
+    </g>
+
+    <text x="110" y="252" font-size="78" font-weight="bold" letter-spacing="-2">Settings</text>
+    <g transform="translate(114 315)">
+      <rect x="-9" y="-9" width="846" height="164" rx="32" fill="none" stroke="#f6fffe" stroke-width="4"/>
+      <rect width="828" height="146" rx="23" fill="#83f0d8"/>
+      <text x="41" y="63" font-size="41" font-weight="bold" fill="#092e2d">Default player</text>
+      <text x="41" y="112" font-size="34" fill="#154d46">Automatic</text>
+      <path d="m764 60 12 12-12 12" stroke="#123e3d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g transform="translate(114 487)">
+
+      <rect width="828" height="146" rx="23" fill="#1a2c3b"/>
+      <text x="41" y="63" font-size="41" font-weight="bold" fill="#f5fafe">When already playing</text>
+      <text x="41" y="112" font-size="34" fill="#b9d1df">Add to queue</text>
+      <path d="m764 60 12 12-12 12" stroke="#dbedf4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g transform="translate(114 659)">
+
+      <rect width="828" height="146" rx="23" fill="#1a2c3b"/>
+      <text x="41" y="63" font-size="41" font-weight="bold" fill="#f5fafe">TV name</text>
+      <text x="41" y="112" font-size="34" fill="#b9d1df">Living Room TV</text>
+      <path d="m764 60 12 12-12 12" stroke="#dbedf4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g transform="translate(114 831)">
+
+      <rect width="828" height="146" rx="23" fill="#1a2c3b"/>
+      <text x="41" y="63" font-size="41" font-weight="bold" fill="#f5fafe">About &amp; diagnostics</text>
+      <text x="41" y="112" font-size="34" fill="#b9d1df">Versions and connection status</text>
+      <path d="m764 60 12 12-12 12" stroke="#dbedf4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g transform="translate(984 315)">
+      <rect width="822" height="662" rx="25" fill="#142735" stroke="#375362" stroke-width="2"/>
+      <text x="51" y="74" font-size="43" font-weight="bold">Default player</text>
+      <text x="52" y="130" font-size="32" fill="#bfd4df">Use this player for new videos on this TV.</text>
+      <path d="M50 168H770" stroke="#385465" stroke-width="2"/>
+      <g transform="translate(54 228)">
+        <circle cx="17" r="15" fill="none" stroke="#88f1d7" stroke-width="3.5"/>
+        <circle cx="17" r="8" fill="#88f1d7"/>
+        <text x="65" y="13" font-size="38" fill="#88f1d7" font-weight="bold">Automatic</text>
+
+      </g>
+      <g transform="translate(54 316)">
+        <circle cx="17" r="15" fill="none" stroke="#7a97a8" stroke-width="3.5"/>
+
+        <text x="65" y="13" font-size="38" fill="#f3fbff" font-weight="normal">ExoPlayer</text>
+
+      </g>
+      <g transform="translate(54 404)">
+        <circle cx="17" r="15" fill="none" stroke="#7a97a8" stroke-width="3.5"/>
+
+        <text x="65" y="13" font-size="38" fill="#f3fbff" font-weight="normal">mpv</text>
+
+      </g>
+      <g transform="translate(54 492)">
+        <circle cx="17" r="15" fill="none" stroke="#7a97a8" stroke-width="3.5"/>
+
+        <text x="65" y="13" font-size="38" fill="#f3fbff" font-weight="normal">Ask each time</text>
+
+      </g>
+      <g transform="translate(54 580)">
+        <circle cx="17" r="15" fill="none" stroke="#7a97a8" stroke-width="3.5"/>
+
+        <text x="65" y="13" font-size="38" fill="#f3fbff" font-weight="normal">VLC</text>
+        <text x="706" y="11" font-size="31" fill="#b5cedb" text-anchor="end">External player</text>
+      </g>
+    </g>
+  </g>
+  </g>
+  <g id="phone" transform="translate(1176)" font-family="Noto Sans, sans-serif" fill="#f6fafc">
+    <rect width="380" height="648" fill="url(#background)"/>
+    <path d="M33 27 21 39 33 51M22 39h24" fill="none" stroke="#e7f6fb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="48" font-size="26" font-weight="bold">Settings</text>
+    <text x="19" y="98" font-size="20" font-weight="bold">Playback route</text>
+    <text x="19" y="124" font-size="15" fill="#b9d2df">For web videos sent from this phone</text>
+    <rect x="16" y="148" width="348" height="304" rx="19" fill="#172e3f" stroke="#365060"/>
+      <g transform="translate(16 148)">
+        <circle cx="26" cy="38" r="10" fill="none" stroke="#83efd6" stroke-width="2"/>
+        <circle cx="26" cy="38" r="5.5" fill="#83efd6"/>
+        <text x="51" y="32" font-size="17" font-weight="bold" fill="#83efd6">Automatic</text>
+        <text x="51" y="55" font-size="14" fill="#b9cfde">Try the TV first. Relay if needed.</text>
+        <path d="M51 76h269" stroke="#314959"/>
+      </g>
+      <g transform="translate(16 224)">
+        <circle cx="26" cy="38" r="10" fill="none" stroke="#89a6b7" stroke-width="2"/>
+
+        <text x="51" y="32" font-size="17" font-weight="bold" fill="#f3f9ff">Ask before relay</text>
+        <text x="51" y="55" font-size="14" fill="#b9cfde">Ask before using this phone.</text>
+        <path d="M51 76h269" stroke="#314959"/>
+      </g>
+      <g transform="translate(16 300)">
+        <circle cx="26" cy="38" r="10" fill="none" stroke="#89a6b7" stroke-width="2"/>
+
+        <text x="51" y="32" font-size="17" font-weight="bold" fill="#f3f9ff">Direct only</text>
+        <text x="51" y="55" font-size="14" fill="#b9cfde">The TV must play the link directly.</text>
+        <path d="M51 76h269" stroke="#314959"/>
+      </g>
+      <g transform="translate(16 376)">
+        <circle cx="26" cy="38" r="10" fill="none" stroke="#89a6b7" stroke-width="2"/>
+
+        <text x="51" y="32" font-size="17" font-weight="bold" fill="#f3f9ff">Through phone only</text>
+        <text x="51" y="55" font-size="14" fill="#b9cfde">Keep this phone connected.</text>
+
+      </g>
+    <g transform="translate(16 475)">
+      <rect width="348" height="149" rx="19" fill="#182d3d" stroke="#344f60"/>
+      <text x="18" y="34" font-size="17" font-weight="bold">Clear website data</text>
+      <text x="18" y="58" font-size="14" fill="#bfd3e0">Signs you out of websites.</text>
+      <path d="M18 82H330" stroke="#344e60"/>
+      <text x="18" y="121" font-size="17" font-weight="bold">About &amp; diagnostics</text>
+      <path d="M315 35l6 6-6 6m0 62 6 6-6 6" fill="none" stroke="#b9d3de" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

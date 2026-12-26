@@ -1,0 +1,343 @@
+package dev.atvrelay.phone
+
+import android.app.*
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.net.Uri
+import android.os.IBinder
+import android.os.SystemClock
+import android.webkit.CookieManager
+import dev.atvrelay.protocol.*
+import java.io.ByteArrayInputStream
+import java.io.InputStream
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.*
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Request
+import org.json.JSONObject
+
+internal data class ChosenFile(val uri: Uri, val name: String, val length: Long, val mime: String) {
+    val isApk get() = name.endsWith(".apk", true) ||
+        (mime == "application/vnd.android.package-archive" && name.substringAfterLast('.').lowercase() !in setOf("xapk","apks","aab"))
+    val playable get() = !isApk && (mime.startsWith("video/") || mime.startsWith("audio/") ||
+        name.substringAfterLast('.').lowercase() in setOf("mp4", "webm", "mkv", "mov", "m4v", "mp3"))
+}
+
+internal data class RelayTicket(val token: String, val json: JSONObject)
+private data class Child(val url: HttpUrl, val playlist: Boolean, val dash: Boolean = false)
+private class Grant(val file: ChosenFile?, val web: Video?, val peer: Peer, @Volatile var allowed: Boolean) {
+    val token = UUID.randomUUID().toString()
+    val start = SystemClock.elapsedRealtime()
+    @Volatile var itemId = ""
+    @Volatile var lastRead = start
+    val streams = ConcurrentHashMap.newKeySet<InputStream>()
+    val readers = AtomicInteger()
+    val children = ConcurrentHashMap<String, Child>()
+    val paths = LinkedHashMap<Child, String>()
+    val templates = ConcurrentHashMap<String, DashPattern>()
+    val root = if (web == null) newPath(file?.name.orEmpty())
+        else register(web.url.toHttpUrl(), web.kind == "HLS", web.kind == "DASH")
+
+    fun dashPath(pattern: DashPattern): String {
+        if (pattern.fields.isEmpty()) return register(pattern.resolve(emptyList()), false)
+        if (templates.size >= 1024) throw BadSource("Too many DASH patterns.")
+        val id = UUID.randomUUID().toString()
+        templates[id] = pattern
+        return "/dash/" + id + "/" + pattern.fields.joinToString("/")
+    }
+
+    fun child(path: String): Child? {
+        if (!path.startsWith("/dash/")) return children[path]
+        if (path.length > 155) return null
+        val parts = path.substring(6).split("/")
+        val pattern = templates[parts.first()] ?: return null
+        return Child(pattern.resolve(parts.drop(1)), false)
+    }
+
+    private fun newPath(name: String): String {
+        val ext = name.substringAfterLast('.', "").takeIf { it.matches(Regex("[a-zA-Z0-9]{1,8}")) }
+        return "/media/" + UUID.randomUUID() + (ext?.let { ".$it" } ?: "")
+    }
+
+    @Synchronized fun register(url: HttpUrl, playlist: Boolean, dash: Boolean = false): String {
+        val child = Child(url, playlist, dash)
+        paths[child]?.let { return it }
+        if (paths.size >= 8192) {
+            val oldest = paths.entries.firstOrNull { !it.key.playlist } ?: throw BadSource("Playlist limit reached.")
+            paths.remove(oldest.key)
+            children.remove(oldest.value)
+        }
+        val path = newPath(if (playlist) "index.m3u8" else if (dash) "index.mpd" else url.pathSegments.last())
+        children[path] = child
+        paths[child] = path
+        return path
+    }
+}
+
+private const val PORT = 8846
+private const val STOP = "dev.atvrelay.phone.STOP_RELAY"
+
+class RelayService : Service() {
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val grants = ConcurrentHashMap<String, Grant>()
+    @Volatile private var server: RelayServer? = null
+    @Volatile private var host = ""
+    @Volatile private var marked = SystemClock.elapsedRealtime()
+    @Volatile private var disposed = false
+    private val startLock = Any()
+
+    companion object {
+        @Volatile private var active: RelayService? = null
+        internal fun inUse() = active?.grants?.isNotEmpty() == true
+        internal fun owns(id: String) = id.isNotBlank() && active?.grants?.values?.any { it.itemId == id } == true
+        internal fun approve(id: String) {
+            active?.grants?.values?.firstOrNull { it.itemId == id && id.isNotBlank() }?.allowed = true
+        }
+        internal fun revoke(token: String) { active?.remove(token) }
+        internal fun revokePeer(pin: String) {
+            active?.let { service -> service.grants.values.filter { it.peer.pin == pin }.forEach { service.remove(it.token) } }
+        }
+        internal fun bind(ticket: RelayTicket, id: String) {
+            active?.grants?.get(ticket.token)?.itemId = id
+        }
+        internal fun stopAll(context: Context) { context.stopService(Intent(context, RelayService::class.java)) }
+        internal suspend fun open(context: Context, peer: Peer, file: ChosenFile?, source: Video?, ask: Boolean): RelayTicket {
+            check((source == null) != (file == null))
+            context.startForegroundService(Intent(context, RelayService::class.java))
+            return withContext(Dispatchers.IO) {
+                val service = withTimeout(5000) {
+                    while (active == null) delay(40)
+                    checkNotNull(active)
+                }
+                service.openGrant(peer, file, source, ask)
+            }
+        }
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == STOP) { stopSelf(); return START_NOT_STICKY }
+        marked = SystemClock.elapsedRealtime()
+        return START_NOT_STICKY
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        val channel = "relay"
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(channel, "TV streaming", NotificationManager.IMPORTANCE_LOW)
+        )
+        val stop = PendingIntent.getService(this, 0,
+            Intent(this, RelayService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val notice = Notification.Builder(this, channel)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle("ATVRelay · Phone streaming ready")
+            .setContentText("Keep this phone connected for TV playback.")
+            .setContentIntent(open)
+            .setOngoing(true)
+            .addAction(Notification.Action.Builder(null, "Stop sharing", stop).build())
+            .build()
+        startForeground(84, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        active = this
+        scope.launch {
+            var failures = 0
+            while (isActive) {
+                delay(4500)
+                val now = SystemClock.elapsedRealtime()
+                if (grants.isEmpty()) {
+                    if (now - marked > 6000) { stopSelf(); return@launch }
+                    continue
+                }
+                if (lanIp(this@RelayService) != host) { stopSelf(); return@launch }
+                // A queue edit, device revocation or stopped session retires the capability.
+                for ((peer, owned) in grants.values.groupBy { it.peer }) {
+                    val state = runCatching { peer.request("state") }
+                    val activeIds = state.getOrNull()?.let { s ->
+                        s.rows("queue").map { it.optString("id") }.toSet() + s.optString("current")
+                    }
+                    if (activeIds != null) failures = 0 else failures++
+                    for (g in owned) {
+                        val expired = if (g.itemId.isEmpty()) now - g.start > 120000
+                            else activeIds != null && (g.itemId !in activeIds ||
+                                (g.itemId == state.getOrNull()?.optString("current") &&
+                                    !state.getOrThrow().optBoolean("busy") && !state.getOrThrow().optBoolean("needsPhone")))
+                        if (expired || state.exceptionOrNull() is Revoked || failures >= 6 ||
+                            now - g.lastRead > 6 * 3600_000L) remove(g.token)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun remove(token: String) {
+        val item = grants.remove(token) ?: return
+        scope.launch { item.streams.forEach { runCatching { it.close() } } }
+    }
+
+    private fun openGrant(peer: Peer, file: ChosenFile?, video: Video?, ask: Boolean): RelayTicket {
+        val ip = lanIp(this)
+        if (ip.isEmpty()) throw BadSource("Connect the phone to the TV network.")
+        if (file != null) {
+            val seekable = contentResolver.openFileDescriptor(file.uri, "r")?.use { it.statSize > 0 } == true
+            if (!seekable) throw BadSource("This file can't seek. Choose Copy to TV instead.")
+        }
+        val grant = Grant(file, video, peer, !ask)
+        val sidecar = video?.subtitle?.takeIf { it.isNotBlank() }?.let {
+            val url = website(it)?.takeIf { u -> u.isHttps } ?: throw BadSource("Use a public HTTPS subtitle link.")
+            grant.register(url, false)
+        }
+        synchronized(startLock) {
+            check(!disposed)
+            if (grants.size >= 32) throw BadSource("Too many queued phone videos.")
+            if (server == null) {
+                host = ip
+                server = RelayServer(this, host, PORT, ::handle).apply { start() }
+            }
+            check(host == ip)
+            grants[grant.token] = grant
+            return RelayTicket(grant.token, json(
+                "subtitle" to sidecar?.let { "https://$host:$PORT$it" },
+                "pin" to server!!.pin, "token" to grant.token, "url" to "https://$host:$PORT${grant.root}"
+            ))
+        }
+    }
+
+    override fun onDestroy() {
+        if (active === this) active = null
+        disposed = true
+        val old = grants.values.toList()
+        grants.clear()
+        scope.cancel()
+        Thread {
+            old.forEach { g -> g.streams.forEach { runCatching { it.close() } } }
+            synchronized(startLock) { server?.stop() }
+        }.start()
+        super.onDestroy()
+    }
+
+    private fun empty(status: Int, headers: Map<String,String> = emptyMap()) =
+        RelayResponse(status, "text/plain", 0, ByteArrayInputStream(ByteArray(0)), headers)
+
+    private fun handle(req: RelayRequest): RelayResponse {
+        if (req.method != "GET" && req.method != "HEAD") return empty(405)
+        if (!req.authorization.startsWith("Bearer ")) return empty(403)
+        val g = grants[req.authorization.removePrefix("Bearer ")] ?: return empty(403)
+        if (!g.allowed) return empty(403)
+        if (g.readers.incrementAndGet() > 8) { g.readers.decrementAndGet(); return empty(429) }
+        var opened = false
+        try {
+            val result = when {
+                g.file != null && req.path == g.root -> readFile(g.file, req.range)
+                g.web != null -> readWeb(g, g.child(req.path) ?: return empty(404), req.range)
+                else -> return empty(404)
+            }
+            if (g.token !in grants.keys) { result.body.close(); return empty(403) }
+            g.lastRead = SystemClock.elapsedRealtime()
+            val stream = object : java.io.FilterInputStream(result.body) {
+                override fun close() {
+                    if (g.streams.remove(this)) {
+                        g.readers.decrementAndGet()
+                        super.close()
+                    }
+                }
+            }
+            g.streams.add(stream)
+            opened = true
+            return RelayResponse(result.status, result.mime, result.length, stream, result.headers)
+        } catch (_: Exception) {
+            return empty(502)
+        } finally {
+            if (!opened) g.readers.decrementAndGet()
+        }
+    }
+
+    private fun readFile(file: ChosenFile, range: String): RelayResponse {
+        val descriptor = contentResolver.openFileDescriptor(file.uri, "r") ?: return empty(410)
+        val length = descriptor.statSize
+        val part = byteRange(range.ifBlank { null }, length)
+        if (part == null) {
+            descriptor.close()
+            return empty(416, mapOf("Content-Range" to "bytes */$length"))
+        }
+        val stream = android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)
+        try {
+            stream.channel.position(part.first)
+            val headers = mutableMapOf("Accept-Ranges" to "bytes")
+            if (range.isNotEmpty()) headers["Content-Range"] = "bytes ${part.first}-${part.last}/$length"
+            return RelayResponse(if (range.isEmpty()) 200 else 206, file.mime, part.last - part.first + 1,
+                object : java.io.FilterInputStream(stream) {
+                    var remaining = part.last - part.first + 1
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        if (remaining == 0L) return -1
+                        return super.read(b, off, minOf(len.toLong(), remaining).toInt()).also { if (it > 0) remaining -= it }
+                    }
+                    override fun read(): Int {
+                        if (remaining == 0L) return -1
+                        return super.read().also { if (it >= 0) remaining-- }
+                    }
+                }, headers)
+        } catch (e: Throwable) {
+            stream.close()
+            throw e
+        }
+    }
+
+    private fun readWeb(g: Grant, child: Child, range: String): RelayResponse {
+        val url = child.url
+        val video = g.web!!
+        if (!url.isHttps || url.username.isNotEmpty() || url.password.isNotEmpty()) return empty(403)
+        val builder = Request.Builder().url(url).header("Accept-Encoding", "identity")
+        if (range.isNotEmpty() && !child.playlist && !child.dash) {
+            if (!range.matches(Regex("bytes=[0-9]{0,19}-[0-9]{0,19}"))) return empty(416)
+            builder.header("Range", range)
+        }
+        if (video.page.isNotBlank() && url.sameOrigin(video.url.toHttpUrl())) {
+            if (video.userAgent.isNotBlank()) builder.header("User-Agent", video.userAgent)
+            if (video.origin.isNotBlank()) builder.header("Origin", video.origin)
+            if (video.referrer.isNotBlank()) builder.header("Referer", video.referrer)
+            if (url.sameOrigin(video.page.toHttpUrl())) {
+                CookieManager.getInstance().getCookie(url.toString())?.takeIf { it.isNotEmpty() }
+                    ?.let { builder.header("Cookie", it) }
+            }
+        }
+        val response = safeGet(builder.build())
+        try {
+            val type = response.header("Content-Type").orEmpty().substringBefore(';').trim()
+            val body = response.body
+            val fields = listOf("Accept-Ranges", "Content-Range").mapNotNull { key ->
+                response.header(key)?.let { key to it }
+            }.toMap()
+            if (body == null || !response.isSuccessful || type.startsWith("text/html", true)) {
+                response.close()
+                return empty(if (response.isSuccessful) 415 else response.code, fields)
+            }
+            if (child.playlist || child.dash || "mpegurl" in type.lowercase() || type.contains("dash+xml",true)) {
+                val src = body.source()
+                val text = response.use {
+                    if (src.request(2_097_153L)) throw BadSource("Playlist is too large.")
+                    src.readUtf8()
+                }
+                if (child.dash || type.contains("dash+xml",true)) {
+                    val mpd = rewriteDash(text,response.request.url) { pattern ->
+                        "https://$host:$PORT${g.dashPath(pattern)}"
+                    }.toByteArray()
+                    return RelayResponse(200, "application/dash+xml", mpd.size.toLong(), mpd.inputStream())
+                }
+                val bytes = rewritePlaylist(text, response.request.url) { u, playlist ->
+                    "https://$host:$PORT${g.register(u, playlist)}"
+                }.toByteArray()
+                return RelayResponse(200, "application/vnd.apple.mpegurl", bytes.size.toLong(), bytes.inputStream())
+            }
+            return RelayResponse(response.code, type.ifBlank { "application/octet-stream" },
+                body.contentLength(), body.byteStream(), fields)
+        } catch (e: Exception) {
+            response.close()
+            throw e
+        }
+    }
+}

@@ -1,0 +1,265 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="794" viewBox="0 0 1460 794" role="img" aria-labelledby="title desc">
+  <title id="title">ATVRelay Remote and Queue</title>
+  <desc id="desc">The Android phone's playback controls and a desktop guest's queue for the same Living Room TV. The lake artwork represents a static poster.</desc>
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#293557"/><stop offset=".36" stop-color="#a16b85"/><stop offset=".69" stop-color="#fd9668"/><stop offset="1" stop-color="#ffe799"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffef9b" stop-opacity=".95"/><stop offset=".35" stop-color="#ffbb68" stop-opacity=".61"/><stop offset="1" stop-color="#ff9875" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#fdb583"/><stop offset=".38" stop-color="#a9788b"/><stop offset="1" stop-color="#28485f"/>
+    </linearGradient>
+    <linearGradient id="waterlight" x2="0" y2="1">
+      <stop stop-color="#ffed9a"/><stop offset="1" stop-color="#ffb463" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#061322" stop-opacity="0"/><stop offset=".46" stop-color="#061322" stop-opacity=".77"/><stop offset="1" stop-color="#070f19" stop-opacity=".99"/>
+    </linearGradient>
+    <linearGradient id="panel" x2="1" y2="1">
+      <stop stop-color="#152f40"/><stop offset="1" stop-color="#0a1522"/>
+    </linearGradient>
+    <path id="fir" d="M0-120l-7 22 4-1-11 19 7-3-14 22 11-4-15 24 13-5-18 23 13-4L-33-5l30-5v10h6v-10l30 4-16-19 12 1-18-23 14 6-15-24 10 3-13-21 8 3L3-99l4 1Z"/>
+    <path id="bird" d="M-20-4Q-8-6 0 2Q8-8 23-10Q9-4 0 8Q-10 0-20-4Z"/>
+    <clipPath id="frame"><rect width="1920" height="1080"/></clipPath>
+    <g id="scene" clip-path="url(#frame)">
+      <rect width="1920" height="553" fill="url(#dusk)"/>
+      <circle cx="664" cy="364" r="534" fill="url(#glow)"/>
+      <g fill="#ffccc0" opacity=".31">
+        <path d="M0 119Q228 169 419 170l-94 6 222 33C360 195 187 184 0 152Z"/>
+        <path d="M2 206q283 69 505 59l-122 12 150 12Q257 275 0 231Z"/>
+        <path d="M1920 56q-220 132-727 159l186 7-327 38q228-5 398-32l-63 23 533-93Z"/>
+        <path d="M886 262q-136 22-355 4l71 12-112 5Q694 304 886 262Z"/>
+      </g>
+      <circle cx="664" cy="364" r="85" fill="#fff5bd"/>
+      <g fill="#452d44">
+        <use href="#bird" transform="translate(873 201) scale(.93)"/>
+        <use href="#bird" transform="translate(943 175) rotate(-8) scale(.62)"/>
+        <use href="#bird" transform="translate(993 225) rotate(9) scale(.49)"/>
+      </g>
+      <path fill="#ae6570" d="M0 273 128 225 267 352 401 315 482 389 503 377 583 426 669 453 792 409 827 413 928 344 954 351 1112 227 1212 300 1273 289 1351 366 1480 319 1738 245 1920 279V553H0Z"/>
+      <path fill="#724f68" d="M619 515 745 464 813 455 947 378 968 383 1108 231 1126 272 1187 319 1200 347 1336 419 1551 309 1920 314V553H617Z"/>
+      <path fill="#ffc38a" d="m1111 226-157 124-27-8-56 45 57-26 29 5 71-35-19 30 71-78-12 31 43-43 31 17Z"/>
+      <path fill="#704760" d="M0 282 159 312 221 363 248 355 357 415 381 407 447 443 559 465 630 503 790 528 0 560Z"/>
+      <path fill="#473951" d="M0 186 138 288 190 298 244 362 404 436 431 468 610 514 701 535 0 575Z"/>
+      <path fill="#423950" d="M703 532 861 487 927 488 1052 432 1091 428 1237 373 1366 281 1478 312 1648 185 1741 221 1920 166V559H696Z"/>
+      <path fill="#223548" d="M818 540 1005 494 1200 461 1356 390 1542 398 1780 252 1920 242V586H775Z"/>
+      <rect y="536" width="1920" height="544" fill="url(#lake)"/>
+      <path fill="#64506a" opacity=".73" d="M0 536h627l-245 25 169 5-389 116L0 672ZM1920 536H820l156 19-86 9 244 48-79 5 865 228Z"/>
+      <path fill="url(#waterlight)" d="M594 536h137l-37 9 54 7-135 4 88 7-18 5 78 5-169 9 127 6-6 9 63 4-183 7 114 8-116 6 150 8-197 16 126 4-22 7 152 7-193 20 117 3-47 11 67 11-249 18 123 4-25 13 157 6-284 21 296 22-166 39-93-7 48-75-38-42 42-44-9-55 22-18Z"/>
+      <path d="M240 603h303m291 7h310m-216 57h220m-435 7h88m-230-43h147m160-68h221M125 738h445m212-27h659" stroke="#ffc599" stroke-width="3" opacity=".56"/>
+      <path d="M0 410 137 431 234 501 433 519 548 547 353 554 414 561 189 579 256 594 0 673ZM1920 325l-217 48-327 106-141 11-124 42-117 18 436 19 490 134Z" fill="#132a3c"/>
+      <g fill="#132a3c">
+        <use href="#fir" transform="translate(0 530) scale(2.57 2.57)"/>
+        <use href="#fir" transform="translate(84 507) scale(1.50 1.50)"/>
+        <use href="#fir" transform="translate(120 513) scale(1.89 1.89)"/>
+        <use href="#fir" transform="translate(199 520) scale(1.18 1.18)"/>
+        <use href="#fir" transform="translate(238 534) scale(0.91 0.91)"/>
+        <use href="#fir" transform="translate(289 542) scale(1.02 1.02)"/>
+        <use href="#fir" transform="translate(320 542) scale(0.65 0.65)"/>
+        <use href="#fir" transform="translate(371 535) scale(0.47 0.47)"/>
+        <use href="#fir" transform="translate(401 540) scale(0.60 0.60)"/>
+        <use href="#fir" transform="translate(451 544) scale(0.33 0.33)"/>
+        <use href="#fir" transform="translate(478 543) scale(0.25 0.25)"/>
+        <use href="#fir" transform="translate(1250 523) scale(0.81 0.81)"/>
+        <use href="#fir" transform="translate(1288 525) scale(0.65 0.65)"/>
+        <use href="#fir" transform="translate(1320 515) scale(0.78 0.78)"/>
+        <use href="#fir" transform="translate(1360 512) scale(1.27 1.27)"/>
+        <use href="#fir" transform="translate(1414 510) scale(0.86 0.86)"/>
+        <use href="#fir" transform="translate(1477 497) scale(1.57 1.57)"/>
+        <use href="#fir" transform="translate(1543 507) scale(2.28 2.28)"/>
+        <use href="#fir" transform="translate(1610 479) scale(1.57 1.57)"/>
+        <use href="#fir" transform="translate(1663 487) scale(1.98 1.98)"/>
+        <use href="#fir" transform="translate(1720 450) scale(1.82 1.82)"/>
+        <use href="#fir" transform="translate(1791 450) scale(2.38 2.38)"/>
+        <use href="#fir" transform="translate(1875 470) scale(3.20 3.20)"/>
+        <use href="#fir" transform="translate(1917 485) scale(2.25 2.25)"/>
+      </g>
+      <g fill="#081c2d">
+        <path d="M0 623q160 0 444 113l215 41 210 172 426-146 318-106 307-96v479H0Z"/>
+        <use href="#fir" transform="translate(30 760) scale(4.66 5.68)"/>
+        <use href="#fir" transform="translate(107 730) scale(3.24 3.24)"/>
+        <use href="#fir" transform="translate(182 720) scale(2.05 2.05)"/>
+        <use href="#fir" transform="translate(231 734) scale(1.64 1.64)"/>
+        <use href="#fir" transform="translate(276 764) scale(2.31 2.31)"/>
+        <use href="#fir" transform="translate(393 802) scale(1.63 1.63)"/>
+        <use href="#fir" transform="translate(478 839) scale(1.54 1.54)"/>
+        <use href="#fir" transform="translate(1510 784) scale(2.33 2.33)"/>
+        <use href="#fir" transform="translate(1602 820) scale(3.93 3.93)"/>
+        <use href="#fir" transform="translate(1697 752) scale(2.37 2.37)"/>
+        <use href="#fir" transform="translate(1770 709) scale(4.20 4.20)"/>
+        <use href="#fir" transform="translate(1866 722) scale(5.14 5.14)"/>
+        <use href="#fir" transform="translate(1920 724) scale(3.81 3.81)"/>
+      </g>
+    </g>
+    <radialGradient id="bg" cx=".88" cy="0" r="1">
+      <stop stop-color="#13444a"/><stop offset=".6" stop-color="#102432"/><stop offset="1" stop-color="#0a141f"/>
+    </radialGradient>
+    <g id="screen">
+      <rect width="380" height="794" fill="url(#bg)"/>
+      <text x="18" y="45" font-weight="bold" font-size="23" letter-spacing="-.8">ATVRelay</text>
+      <rect x="144" y="15" width="184" height="42" rx="21" fill="#0d282e" stroke="#3d6868"/>
+      <circle cx="161" cy="36" r="4.6" fill="#7aeacc"/>
+      <text x="174" y="41" font-size="15" fill="#d6fcf3">Living Room TV</text>
+      <path d="m302 34 5 5 5-5" fill="none" stroke="#b2dbd2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="#d8eaee"><circle cx="353" cy="28" r="2.3"/><circle cx="353" cy="36" r="2.3"/><circle cx="353" cy="44" r="2.3"/></g>
+    </g>
+    <g id="logo" stroke="#75f0d1" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path d="M2 18V8Q2 2 8 2h48q6 0 6 6v31q0 6-6 6H37M18 55h28"/>
+      <path d="M2 44h8V30H2Zm15 0h8V20h-8Z" fill="#75f0d1" stroke="none"/>
+      <path d="m35 13 15 10-15 10Z" fill="#75f0d1" stroke="none"/>
+    </g>
+    <g id="nav">
+      <rect width="352" height="50" rx="25" fill="#091622" stroke="#355362"/>
+      <rect x="233" y="4" width="115" height="42" rx="21" fill="#83f0d8"/>
+      <g font-size="16" text-anchor="middle" font-weight="bold">
+        <text x="57" y="31">Send</text>
+        <text x="172" y="31">Remote</text>
+        <text x="289" y="31" fill="#092e2d">Queue</text>
+      </g>
+    </g>
+    <g id="connected">
+      <circle cx="6" cy="0" r="5" fill="#7af5d0"/>
+      <text x="20" y="6" font-size="16" fill="#b8f4e2">Connected</text>
+    </g>
+    <clipPath id="poster"><rect width="340" height="146" rx="19"/></clipPath>
+    <g id="skip" stroke="#f2f8fc" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M11-10a15 15 0 1 0 4 10M11-18v9H2"/>
+    </g>
+    <g id="skipItem" fill="#f1f7fa"><path d="M-10-11 5 0-10 11Z"/><rect x="6" y="-11" width="4" height="22" rx="1"/></g>
+    <g id="player">
+      <text x="0" y="26" font-size="25" font-weight="bold" letter-spacing="-.5">Last Light on the Lake</text>
+      <text x="0" y="54" font-size="16" fill="#bad1de">ExoPlayer · Direct · 1080p</text>
+      <rect x="0" y="88" width="340" height="6" rx="3" fill="#425767"/>
+      <rect x="0" y="88" width="135" height="6" rx="3" fill="#86efd7"/>
+      <circle cx="135" cy="91" r="8" fill="#86efd7"/>
+      <g font-size="14" fill="#c2d5de">
+        <text x="0" y="121">12:40</text>
+        <text x="340" text-anchor="end" y="121">32:00</text>
+      </g>
+      <g transform="translate(0 174)">
+        <use href="#skipItem" transform="translate(22) scale(-1 1)"/>
+        <use href="#skip" transform="translate(89) scale(-1 1)"/>
+        <text x="89" y="6" font-weight="bold" font-size="13" text-anchor="middle">10</text>
+        <circle cx="170" cy="0" r="35" fill="#83efd6"/>
+        <path d="M164-11v22m12-22v22" stroke-width="7" stroke-linecap="round" stroke="#0a3332"/>
+        <use href="#skip" transform="translate(251)"/>
+        <text x="251" y="6" font-weight="bold" font-size="13" text-anchor="middle">10</text>
+        <use href="#skipItem" x="318"/>
+      </g>
+      <g transform="translate(0 255)">
+        <text x="0" y="0" font-size="16" font-weight="bold">TV volume</text>
+        <text x="340" y="0" font-size="15" text-anchor="end" fill="#c9dae5">35%</text>
+        <path d="M1 24h5l8-6v20l-8-6H1Z" fill="#d1e7ef"/>
+        <path d="M20 23q5 5 0 10m5-14q9 9 0 18" stroke="#d1e7ef" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+        <rect x="46" y="25" width="294" height="6" rx="3" fill="#425767"/>
+        <rect x="46" y="25" width="103" height="6" rx="3" fill="#8ee0d1"/>
+        <circle cx="149" cy="28" r="8" fill="#8ee0d1"/>
+      </g>
+      <g transform="translate(0 326)">
+        <g fill="#203949" stroke="#405e6d">
+          <rect width="165" height="49" rx="24.5"/>
+          <rect x="175" width="165" height="49" rx="24.5"/>
+        </g>
+        <g stroke="#deedf3" stroke-width="1.8" fill="none" stroke-linecap="round">
+          <rect x="16" y="17" width="22" height="16" rx="3"/>
+          <path d="M21 23h4m4 0h4M21 28h2m4 0h6M204 20h4m7 0h11m-22 10h11m7 0h4"/>
+          <circle cx="211.5" cy="20" r="3"/><circle cx="218.5" cy="30" r="3"/>
+        </g>
+        <text x="48" y="30" font-size="16">Audio &amp; CC</text>
+        <text x="238" y="30" font-size="16">Options</text>
+      </g>
+    </g>
+    <g id="stop">
+      <rect width="13" height="13" y="-12" rx="2" fill="#ffc5bb"/>
+      <text x="24" font-weight="bold" font-size="16" fill="#ffc5bb">Stop</text>
+    </g>
+    <g id="handle" fill="#86a4b5">
+      <circle r="1.8" cx="-4" cy="-7"/><circle r="1.8" cx="4" cy="-7"/>
+      <circle r="1.8" cx="-4" cy="0"/><circle r="1.8" cx="4" cy="0"/>
+      <circle r="1.8" cx="-4" cy="7"/><circle r="1.8" cx="4" cy="7"/>
+    </g>
+  </defs>
+  <g fill="#f8fbff" font-family="Noto Sans, sans-serif" font-size="16">
+    <g id="phone">
+      <use href="#screen"/>
+      <g transform="translate(20 84)" clip-path="url(#poster)">
+        <use href="#scene" transform="translate(0 -11) scale(.17709)"/>
+      </g>
+      <use href="#player" x="20" y="252"/>
+      <g transform="translate(23 677)">
+        <path d="M0-13h20M0-5h10M0 3h9m4-9 7 5-7 5Z" fill="none" stroke="#94efd9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="32" y="1" fill="#94efd9" font-size="16" font-weight="bold">Up next · 3</text>
+        <use href="#stop" x="268" y="1"/>
+      </g>
+      <g transform="translate(0 718)">
+        <path d="M0 0h380" stroke="#253b4b"/>
+        <rect x="207" y="9" width="62" height="31" rx="16" fill="#23544f"/>
+        <g fill="none" stroke="#adc6d3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <g stroke="#adc6d3">
+            <circle cx="48" cy="24.5" r="10.5"/>
+            <path d="m53 19-3 7-7 4 3-8Z"/>
+          </g>
+          <path d="m132 24 21-10-6 21-5-8-10-3Zm10 3 11-13"/>
+          <rect stroke="#94f6de" x="231" y="13" width="14" height="23" rx="5"/><circle cx="238" cy="21" r="3"/><path d="M236 30h4"/>
+          <path d="M322 17h21m-21 8h12m-12 8h9m7-8 6 4-6 4Z"/>
+        </g>
+        <g font-size="14" text-anchor="middle" fill="#c3d4e0">
+          <text x="48" y="60">Browse</text>
+          <text x="143" y="60">Send</text><text x="238" y="60" fill="#94f6de" font-weight="bold">Remote</text><text x="333" y="60">Queue</text>
+        </g>
+      </g>
+
+    </g>
+    <g id="desktop" transform="translate(404)">
+      <rect width="1056" height="794" fill="url(#bg)"/>
+      <use href="#logo" transform="translate(48 30) scale(.59)"/>
+      <text x="98" y="57" font-size="26" font-weight="bold" letter-spacing="-.7">ATVRelay</text>
+      <text x="844" y="53" text-anchor="end" fill="#c0d4df">Guest visit</text>
+      <rect x="868" y="24" width="140" height="46" rx="23" stroke="#43656f" fill="#183440"/>
+      <text x="938" y="53" text-anchor="middle">Disconnect</text>
+      <path d="M48 92h960" stroke="#2b4252"/>
+      <text x="46" y="167" font-size="38" font-weight="bold" letter-spacing="-1">Living Room TV</text>
+      <use href="#connected" x="366" y="155"/>
+      <use href="#nav" x="656" y="129"/>
+      <g transform="translate(48 217)">
+        <rect width="468" height="505" rx="22" fill="#152735" stroke="#2e4858"/>
+        <text x="49" y="51" font-size="19" font-weight="bold" fill="#8deed8">Now playing</text>
+        <use href="#stop" x="358" y="50"/>
+        <use href="#player" transform="translate(49 74) scale(1.09)"/>
+      </g>
+      <g transform="translate(540 217)">
+        <rect width="468" height="505" rx="22" fill="#152735" stroke="#2e4858"/>
+        <text x="27" y="53" font-weight="bold" font-size="25">Up next</text>
+        <text x="439" y="51" font-size="16" text-anchor="end" fill="#c6d8e6">3 videos</text>
+        <g transform="translate(24 84)">
+          <rect width="420" height="94" rx="16" fill="#203747"/>
+          <use href="#handle" x="29" y="47"/>
+          <text x="60" y="40" font-size="19" font-weight="bold">Across the Ridge</text>
+          <text x="60" y="69" font-size="16" fill="#bdd3df">18:24 · Saved on TV</text>
+          <g fill="#d5e7f0"><circle cx="383" cy="47" r="2.4"/><circle cx="391" cy="47" r="2.4"/><circle cx="399" cy="47" r="2.4"/></g>
+        </g>
+        <g transform="translate(24 192)">
+          <rect width="420" height="94" rx="16" fill="#203747"/>
+          <use href="#handle" x="29" y="47"/>
+          <text x="60" y="40" font-size="19" font-weight="bold">Forest Walk</text>
+          <text x="60" y="69" font-size="16" fill="#ffd49e">09:54 · Needs phone</text>
+          <g fill="#d5e7f0"><circle cx="383" cy="47" r="2.4"/><circle cx="391" cy="47" r="2.4"/><circle cx="399" cy="47" r="2.4"/></g>
+        </g>
+        <g transform="translate(24 300)">
+          <rect width="420" height="94" rx="16" fill="#203747"/>
+          <use href="#handle" x="29" y="47"/>
+          <text x="60" y="40" font-size="19" font-weight="bold">Clouds at Dawn</text>
+          <text x="60" y="69" font-size="16" fill="#bdd3df">25:15 · Direct</text>
+          <g fill="#d5e7f0"><circle cx="383" cy="47" r="2.4"/><circle cx="391" cy="47" r="2.4"/><circle cx="399" cy="47" r="2.4"/></g>
+        </g>
+        <path d="M27 420h414" stroke="#345061"/>
+        <text x="29" y="466" font-size="15" fill="#acc6d5">Drag to reorder</text>
+        <rect x="260" y="438" width="184" height="46" rx="23" fill="#203847" stroke="#496675"/>
+        <text x="352" y="467" text-anchor="middle">Clear upcoming</text>
+      </g>
+      <text x="48" y="764" font-size="15" fill="#a1bbcc">Local HTTP connection · Unencrypted. Use a trusted network.</text>
+    </g>
+  </g>
+</svg>

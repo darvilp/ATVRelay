@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+  <title id="title">ATVRelay Devices</title>
+  <desc id="desc">Living Room TV after guest approval. Browser 4821 is selected. Two trusted phones are listed separately.</desc>
+  <defs>
+    <radialGradient id="background" cx="83%" cy="21%" r="91%">
+      <stop stop-color="#144449"/>
+      <stop offset=".52" stop-color="#0e232e"/>
+      <stop offset="1" stop-color="#0a121e"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#background)"/>
+  <g font-family="Noto Sans, sans-serif" fill="#f6fafc">
+    <g transform="translate(115 78)" stroke="#75f0d1" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path d="M2 18V8Q2 2 8 2h48q6 0 6 6v31q0 6-6 6H37M18 55h28"/>
+      <path d="M2 44h8V30H2Zm15 0h8V20h-8Z" fill="#75f0d1" stroke="none"/>
+      <path d="m35 13 15 10-15 10Z" fill="#75f0d1" stroke="none"/>
+    </g>
+    <text x="201" y="123" font-size="46" font-weight="bold" letter-spacing="-1.5">ATVRelay</text>
+    <g transform="translate(1456 75)">
+      <rect width="350" height="67" rx="34" fill="#0b262b" stroke="#347167" stroke-width="2"/>
+      <circle cx="39" cy="34" r="9" fill="#76f5cf"/>
+      <text x="65" y="45" font-size="32" fill="#c5ffea">Ready to receive</text>
+    </g>
+    <text x="110" y="254" font-size="80" font-weight="bold" letter-spacing="-2">Devices</text>
+    <g transform="translate(989 182)">
+      <rect width="490" height="88" rx="44" fill="#1b303f" stroke="#49616e" stroke-width="2"/>
+      <text x="245" y="56" font-size="35" text-anchor="middle">Allow next connection</text>
+      <rect x="517" width="300" height="88" rx="44" fill="#1b303f" stroke="#49616e" stroke-width="2"/>
+      <text x="667" y="56" font-size="35" text-anchor="middle">Pair phone</text>
+    </g>
+    <text x="114" y="352" font-size="39" font-weight="bold">Browser visits</text>
+    <text x="1806" y="352" text-anchor="end" font-size="32" fill="#b6d1de">Temporary access to send and control playback</text>
+    <text x="114" y="650" font-size="39" font-weight="bold">Trusted phones</text>
+    <text x="1806" y="650" text-anchor="end" font-size="32" fill="#b6d1de">Remembered until forgotten</text>
+    <g transform="translate(114 393)">
+      <rect x="-9" y="-9" width="1710" height="157" rx="33" fill="none" stroke="#f5fffe" stroke-width="4"/>
+      <rect width="1692" height="139" rx="24" fill="#83f0d8"/>
+      <g stroke="#0e443c" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="43" y="41" width="72" height="56" rx="8"/><path d="M45 59h68M55 50h1m10 0h1"/>
+      </g>
+      <text x="150" y="84" font-size="42" font-weight="bold" fill="#092e2d">Browser 4821</text>
+      <circle cx="674" cy="70" r="8" fill="#135a4f"/>
+      <text x="705" y="82" font-size="35" fill="#145145">Connected · One visit</text>
+      <text x="1576" y="82" text-anchor="end" font-size="35" font-weight="bold" fill="#0d3a37">Disconnect</text>
+      <path d="M1613 60l10 10-10 10" stroke="#0d3a37" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g transform="translate(114 692)">
+
+      <rect width="1692" height="139" rx="24" fill="#1a2c3b"/>
+      <g stroke="#b5d8e1" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="59" y="38" width="38" height="65" rx="7"/><path d="M74 93h8"/>
+      </g>
+      <text x="150" y="84" font-size="42" font-weight="bold" fill="#ffffff">Pixel 8</text>
+      <circle cx="674" cy="70" r="8" fill="#77e4c7"/>
+      <text x="705" y="82" font-size="35" fill="#bfd3e1">Connected</text>
+      <text x="1576" y="82" text-anchor="end" font-size="35" font-weight="bold" fill="#deedf5">Forget</text>
+      <path d="M1613 60l10 10-10 10" stroke="#deedf5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g transform="translate(114 862)">
+
+      <rect width="1692" height="139" rx="24" fill="#1a2c3b"/>
+      <g stroke="#b5d8e1" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="59" y="38" width="38" height="65" rx="7"/><path d="M74 93h8"/>
+      </g>
+      <text x="150" y="84" font-size="42" font-weight="bold" fill="#ffffff">Galaxy S23</text>
+      <circle cx="674" cy="70" r="8" fill="#8ea7b9"/>
+      <text x="705" y="82" font-size="35" fill="#bfd3e1">Offline</text>
+      <text x="1576" y="82" text-anchor="end" font-size="35" font-weight="bold" fill="#deedf5">Forget</text>
+      <path d="M1613 60l10 10-10 10" stroke="#deedf5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1116" height="728" viewBox="0 0 1116 728" role="img" aria-labelledby="title desc">
+  <title id="title">Approve a desktop browser visit from a paired phone</title>
+  <desc id="desc">The computer is waiting for approval. The Android phone shows the same request number and an Allow once button. The number is fictional.</desc>
+  <defs>
+    <radialGradient id="bg" cx="92%" cy="0%" r="97%">
+      <stop stop-color="#124147"/><stop offset=".61" stop-color="#0e202d"/><stop offset="1" stop-color="#0a131f"/>
+    </radialGradient>
+    <g id="logo" stroke="#75f0d1" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path d="M2 18V8Q2 2 8 2h48q6 0 6 6v31q0 6-6 6H37M18 55h28"/>
+      <path d="M2 44h8V30H2Zm15 0h8V20h-8Z" fill="#75f0d1" stroke="none"/>
+      <path d="m35 13 15 10-15 10Z" fill="#75f0d1" stroke="none"/>
+    </g>
+    <g id="tv" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <rect x="1" y="2" width="28" height="19" rx="3"/><path d="M15 22v4m-8 0h16"/>
+    </g>
+    <g id="browser" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      <rect x="1" y="3" width="28" height="23" rx="3"/><path d="M1 10h28M5 7h2m2 0h2"/>
+    </g>
+  </defs>
+  <g font-family="Noto Sans, sans-serif" font-size="16" fill="#f5fbff">
+    <g id="computer">
+      <rect width="712" height="728" fill="url(#bg)"/>
+      <use href="#logo" transform="translate(36 30) scale(.57)"/>
+      <text x="84" y="57" font-size="26" font-weight="bold" letter-spacing="-.7">ATVRelay</text>
+      <text x="675" y="53" text-anchor="end" fill="#bdd4e2">Guest visit</text>
+      <path d="M36 90h640" stroke="#34525e"/>
+      <rect x="67" y="137" width="578" height="480" rx="24" fill="#152735" stroke="#34515e"/>
+      <g text-anchor="middle">
+        <circle cx="356" cy="197" r="34" fill="#1f474a"/>
+        <use href="#tv" transform="translate(336 178) scale(1.35)" color="#83efd6"/>
+        <text x="356" y="269" font-weight="bold" font-size="30" letter-spacing="-.7">Waiting for approval</text>
+        <text x="356" y="304" font-size="20" fill="#c1d9e5">Living Room TV</text>
+        <rect x="212" y="333" width="288" height="73" rx="15" fill="#0c1a27" stroke="#3d5969"/>
+        <text x="297" y="376" font-size="19" fill="#bbd6e2">Request</text>
+        <text x="413" y="382" font-family="Noto Sans Mono, monospace" font-size="37" font-weight="bold" letter-spacing="4" fill="#83efd6">4821</text>
+        <text x="356" y="453" font-size="18" fill="#d2e4ee">Choose Allow once on the TV or a paired phone.</text>
+        <text x="356" y="483" font-size="18" fill="#d2e4ee">Check that the numbers match.</text>
+        <rect x="255" y="527" width="202" height="51" rx="26" fill="#233e4e" stroke="#446371"/>
+        <text x="356" y="559" font-size="17" font-weight="bold">Cancel request</text>
+      </g>
+      <text x="356" y="688" text-anchor="middle" font-size="15" fill="#a2bfcc">Local HTTP connection · Unencrypted. Use a trusted network.</text>
+    </g>
+    <g transform="translate(736)" id="phone">
+      <rect width="380" height="728" fill="url(#bg)"/>
+      <path d="M33 27 21 39 33 51M22 39h24" fill="none" stroke="#e7f6fb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="64" y="48" font-weight="bold" font-size="25">Choose TV</text>
+      <g transform="translate(16 84)">
+        <rect width="348" height="88" rx="18" fill="#1a3b42" stroke="#559886" stroke-width="1.4"/>
+        <use href="#tv" x="19" y="29" color="#98f2de"/>
+        <text x="67" y="37" font-weight="bold" font-size="19">Living Room TV</text>
+        <text x="67" y="64" font-size="15" fill="#bee6dd">Paired · Connected</text>
+        <path d="m301 43 7 7 14-16" stroke="#85edd4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+      </g>
+      <g transform="translate(16 190)">
+        <rect width="348" height="238" rx="18" fill="#162f3d" stroke="#456171"/>
+        <text x="19" y="36" font-size="19" font-weight="bold">Allow this browser?</text>
+        <rect x="18" y="54" width="312" height="54" rx="12" fill="#0b1b29"/>
+        <use href="#browser" transform="translate(31 69) scale(.82)" color="#accddd"/>
+        <text x="69" y="87" fill="#d4e4eb" font-size="16">Request</text>
+        <text x="311" y="90" text-anchor="end" font-size="26" font-family="Noto Sans Mono, monospace" font-weight="bold" letter-spacing="3" fill="#83efd6">4821</text>
+        <text x="20" y="135" font-size="15.5" fill="#d0e1ea">This visit can send items and control</text>
+        <text x="20" y="157" font-size="15.5" fill="#d0e1ea">playback on Living Room TV.</text>
+        <rect x="18" y="174" width="117" height="47" rx="24" fill="#233f50" stroke="#4a6777"/>
+        <rect x="146" y="174" width="184" height="47" rx="24" fill="#83efd6"/>
+        <text x="76" y="204" text-anchor="middle" font-weight="bold">Deny</text>
+        <text x="238" y="204" text-anchor="middle" font-weight="bold" fill="#0a3332">Allow once</text>
+      </g>
+      <text x="21" y="476" font-size="18" font-weight="bold">Other TVs</text>
+      <g transform="translate(16 494)">
+        <rect width="348" height="79" rx="17" fill="#182e3d"/>
+        <use href="#tv" x="19" y="25" color="#b2cbd9"/>
+        <text x="67" y="33" font-size="17" font-weight="bold">Bedroom TV</text>
+        <text x="67" y="58" font-size="15" fill="#bcd5df">Paired · Offline</text>
+        <g fill="#c1d7df"><circle cx="315" cy="32" r="2"/><circle cx="315" cy="40" r="2"/><circle cx="315" cy="48" r="2"/></g>
+      </g>
+      <g transform="translate(25 600)" fill="none" stroke="#8ce5d2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 9V2h7m9 0h7v7m0 10v7h-7m-9 0H1v-7M5 14h15"/>
+        <path d="M1 60h23v17H1Zm5 5h1m5 0h1m5 0h1M8 72h9"/>
+      </g>
+      <text x="66" y="620" font-size="16">Scan pairing QR</text>
+      <text x="66" y="676" font-size="16">Enter TV address</text>
+    </g>
+  </g>
+</svg>

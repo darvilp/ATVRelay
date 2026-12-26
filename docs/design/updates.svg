@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1556" height="648" viewBox="0 0 1556 648" role="img" aria-labelledby="title desc">
+  <title id="title">ATVRelay updates from public GitHub Releases</title>
+  <desc id="desc">Each app has checked for its own update and is ready to download its build. All version numbers are illustrative.</desc>
+  <defs>
+    <radialGradient id="background" cx="83%" cy="21%" r="91%">
+      <stop stop-color="#144449"/>
+      <stop offset=".52" stop-color="#0e232e"/>
+      <stop offset="1" stop-color="#0a121e"/>
+    </radialGradient>
+  </defs>
+  <g id="tv" transform="scale(.6)">
+  <rect width="1920" height="1080" fill="url(#background)"/>
+  <g font-family="Noto Sans, sans-serif" fill="#f6fafc">
+    <g transform="translate(115 78)" stroke="#75f0d1" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path d="M2 18V8Q2 2 8 2h48q6 0 6 6v31q0 6-6 6H37M18 55h28"/>
+      <path d="M2 44h8V30H2Zm15 0h8V20h-8Z" fill="#75f0d1" stroke="none"/>
+      <path d="m35 13 15 10-15 10Z" fill="#75f0d1" stroke="none"/>
+    </g>
+    <text x="201" y="123" font-size="46" font-weight="bold" letter-spacing="-1.5">ATVRelay</text>
+    <g transform="translate(1456 75)">
+      <rect width="350" height="67" rx="34" fill="#0b262b" stroke="#347167" stroke-width="2"/>
+      <circle cx="39" cy="34" r="9" fill="#76f5cf"/>
+      <text x="65" y="45" font-size="32" fill="#c5ffea">Ready to receive</text>
+    </g>
+
+    <text x="110" y="254" font-size="78" font-weight="bold" letter-spacing="-2">Updates</text>
+    <text x="1503" y="240" text-anchor="end" font-size="31" fill="#c4dae5">GitHub Releases · Stable · Checked just now</text>
+    <rect x="1545" y="185" width="260" height="86" rx="43" stroke="#4b6878" stroke-width="2" fill="#1a3341"/>
+    <text x="1675" y="240" font-size="33" font-weight="bold" text-anchor="middle">Check now</text>
+    <rect x="114" y="318" width="1692" height="454" rx="30" fill="#142735" stroke="#375362" stroke-width="2"/>
+    <g transform="translate(225 442)" fill="none" stroke="#83efd6" stroke-linecap="round" stroke-linejoin="round">
+      <circle r="62" fill="#1b454a" stroke="none"/>
+      <path d="M0-31v44m-17-16L0 15 17-3M-28 15v13h56V15" stroke-width="6"/>
+    </g>
+    <text x="335" y="431" font-size="52" font-weight="bold" letter-spacing="-1">ATVRelay TV 1.3.0</text>
+    <text x="335" y="488" font-size="34" fill="#bed5e2">Installed version 1.2.0</text>
+    <g transform="translate(1450 394)">
+      <rect width="294" height="83" rx="42" fill="#1a4544"/>
+      <text x="147" y="54" font-size="34" text-anchor="middle" font-weight="bold" fill="#98f2db">Available</text>
+    </g>
+    <path d="M173 551H1747" stroke="#345160" stroke-width="2"/>
+    <text x="174" y="632" font-size="37" fill="#e5eff5">This release improves playback and reconnection after Wi-Fi changes.</text>
+    <text x="174" y="700" font-size="34" fill="#bad1df">Android will ask you to confirm after the download.</text>
+    <g transform="translate(114 842)">
+      <rect x="-9" y="-9" width="418" height="143" rx="36" fill="none" stroke="#f6fffe" stroke-width="4"/>
+      <rect width="400" height="125" rx="27" fill="#83f0d8"/>
+      <rect x="432" width="297" height="125" rx="27" fill="#1a2c3b"/>
+      <text x="200" y="77" text-anchor="middle" font-size="39" font-weight="bold" fill="#092e2d">Update now</text>
+      <text x="580" y="77" text-anchor="middle" font-size="39" font-weight="bold">Later</text>
+    </g>
+  </g>
+  </g>
+  <g id="phone" transform="translate(1176)" font-family="Noto Sans, sans-serif" fill="#f6fafc">
+    <rect width="380" height="648" fill="url(#background)"/>
+    <path d="M33 27 21 39 33 51M22 39h24" fill="none" stroke="#e7f6fb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="48" font-size="26" font-weight="bold">Updates</text>
+    <text x="358" y="45" font-size="16" text-anchor="end" font-weight="bold" fill="#83efd6">Check now</text>
+    <text x="20" y="98" font-size="20" font-weight="bold">GitHub Releases</text>
+    <text x="20" y="126" font-size="15" fill="#bad2df">Stable · Checked just now</text>
+    <g transform="translate(16 154)">
+      <rect width="348" height="412" rx="19" fill="#172e3f" stroke="#365060"/>
+      <text x="19" y="43" font-size="21" font-weight="bold">ATVRelay Phone</text>
+      <g font-size="16" fill="#c0d6e1">
+        <text x="19" y="88">Installed</text>
+        <text x="328" y="88" fill="#ebf5f9" text-anchor="end">1.2.0</text>
+        <text x="19" y="124">Available</text>
+        <text x="328" y="124" text-anchor="end" font-weight="bold" fill="#83efd6">1.3.0</text>
+      </g>
+      <path d="M19 149h310" stroke="#3d5b69"/>
+      <text x="19" y="185" font-size="17" font-weight="bold">What’s new</text>
+      <text x="19" y="214" font-size="15.5" fill="#c4dce5">Faster reconnection to your TV after</text>
+      <text x="19" y="237" font-size="15.5" fill="#c4dce5">switching Wi-Fi networks.</text>
+      <rect x="18" y="267" width="312" height="52" rx="26" fill="#83efd6"/>
+      <text x="174" y="300" text-anchor="middle" font-size="17" font-weight="bold" fill="#092e2d">Update now</text>
+      <rect x="18" y="333" width="312" height="52" rx="26" fill="#223f50" stroke="#506a7d"/>
+      <text x="174" y="366" text-anchor="middle" font-size="17" font-weight="bold">Later</text>
+    </g>
+    <text x="190" y="603" font-size="15" fill="#c4dae5" text-anchor="middle">Android will ask you to confirm.</text>
+  </g>
+</svg>

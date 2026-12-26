@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1825">
+<title>ATVRelay</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+<strong><svg viewBox="0 0 42 34" aria-hidden="true"><path d="M3 11V6Q3 3 6 3H36Q39 3 39 6V27Q39 30 36 30H20 M3 16A14 14 0 0 1 17 30 M3 23A7 7 0 0 1 10 30"/><path class="play" d="M18 9 30 16 18 23Z"/></svg>ATVRelay</strong>
+<span id="status" role="status">Guest access</span><button hidden id="leave">Disconnect</button>
+</header>
+<main>
+<div class="heading"><h1 id="tv">Connect to TV</h1>
+<nav hidden aria-label="Tools"><button aria-pressed="true" data-page="send">Send</button><button data-page="remote">Remote</button><button data-page="queue">Queue</button></nav></div>
+<div id="notice" role="alert"></div>
+<section id="login" class="card">
+<h2>One browser visit</h2>
+<p id="instructions">Keep ATVRelay open on your TV. Approve this browser on the TV or a trusted phone.</p>
+<button class="primary" id="connect">Connect</button>
+</section>
+<div id="send" hidden>
+<div class="columns">
+<section class="card">
+<h2><label for="entry">Link or text</label></h2>
+<textarea id="entry" rows="4" placeholder="Paste a link or type a message" maxlength="16000"></textarea>
+<div id="choices" class="actions"></div>
+</section>
+<section class="card" id="drop">
+<h2>File</h2>
+<input id="files" type="file" hidden multiple>
+<button id="browse"><span>↑</span>Drop to send or choose a file</button>
+<div id="apk" hidden>
+<strong id="filename"></strong><p>Installation requires approval on the TV.</p>
+<div class="actions"><button class="primary" id="save">Send to Inbox</button><button id="install">Install on TV</button><button id="dismiss">Cancel</button></div>
+</div>
+</section>
+</div>
+<section class="card"><h2>This visit</h2><p id="empty">Sent items and transfer progress appear here.</p><div id="history" aria-live="polite"></div></section>
+</div>
+<section hidden id="remote" class="card">
+<p id="details"></p><h2 id="title">Nothing playing</h2>
+<div id="transport">
+<input type="range" min="0" value="0" aria-label="Seek" id="seek">
+<div class="split"><small id="elapsed"></small><small id="length"></small></div>
+<div class="actions center"><button data-act="previous">Previous</button><button id="rewind">−10 s</button><button class="primary" id="toggle">Play</button><button id="forward">+10 s</button><button data-act="next">Next</button><button data-act="stop">Stop</button></div>
+<div id="sound"><label for="volume" id="volumeLabel">Volume</label><input type="range" id="volume" min="0" max="100"></div>
+<div class="actions" id="options"></div>
+</div><p id="playerMessage"></p>
+</section>
+<section hidden id="queue" class="card"><h2>Up next</h2><div id="upcoming"></div></section>
+<footer>Local network · Unencrypted HTTP. Use only on a trusted network. Pair the Android app for sensitive transfers.</footer>
+</main></body></html>
