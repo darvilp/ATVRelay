@@ -9,15 +9,26 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import dev.atvrelay.protocol.*
+import java.io.EOFException
 import java.io.IOException
+import java.net.ConnectException
 import java.net.Inet4Address
+import java.net.NoRouteToHostException
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.security.KeyStore
+import java.security.cert.CertificateExpiredException
+import java.security.cert.CertificateNotYetValidException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import javax.net.ssl.SSLException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -34,6 +45,36 @@ internal fun operation() = UUID.randomUUID().toString()
 
 internal class Revoked : IOException("Pair this phone again on the TV.")
 internal class ApiError(message: String) : IOException(message)
+
+// Only the pin probe and repeatable pair/poll requests use this. Keep the
+// operation ID and pending credential outside the retry so approval is unique.
+internal suspend fun <T> pairingRequest(send: () -> T): T = withContext(Dispatchers.IO) {
+    try {
+        send()
+    } catch (e: IOException) {
+        if (e is SSLException || (e !is SocketTimeoutException && e !is SocketException &&
+                e !is EOFException && e.cause !is EOFException)) throw e
+        delay(400)
+        send()
+    }
+}
+
+internal fun pairingFailure(error: Exception, host: String, waiting: Boolean): String {
+    if (error is ApiError || error is BadSource || error is Revoked) return error.message.orEmpty()
+    val endpoint = "$host:8845"
+    val causes = generateSequence<Throwable>(error) { it.cause }.take(8)
+    return when {
+        causes.any { it is CertificateNotYetValidException || it is CertificateExpiredException } ->
+            "Check the date and time on both devices. The TV certificate is outside its valid dates."
+        error is SecurityException -> "Allow local network access for ATVRelay in Android settings."
+        error is ConnectException || error is NoRouteToHostException ->
+            "Can't connect to $endpoint. Check the TV address and Wi-Fi. Browser access uses a different port."
+        error is SocketTimeoutException -> "Timed out waiting for $endpoint. Check Wi-Fi and try again."
+        error is SSLException -> "Couldn't verify the secure connection to $endpoint. Scan Pair phone on the TV again."
+        waiting -> "Lost contact with $endpoint while waiting for approval. Try pairing again."
+        else -> "Pairing failed at $endpoint (${error.javaClass.simpleName}). Try again."
+    }
+}
 
 internal data class Peer(val host: String, val pin: String, val name: String, val token: String = "") {
     private val web by lazy {
@@ -55,6 +96,7 @@ internal data class Peer(val host: String, val pin: String, val name: String, va
         val call = web.newCall(b.build())
         onCall(call)
         call.execute().use { reply ->
+            if (reply.code == 408) throw SocketTimeoutException()
             if (reply.code == 401 && token.isNotBlank()) throw Revoked()
             val source = reply.body?.source() ?: throw IOException()
             if (source.request(1024 * 1024L)) throw IOException()

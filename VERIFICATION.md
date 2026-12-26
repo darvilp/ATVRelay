@@ -1,6 +1,27 @@
 # ATVRelay build verification
 
+## Pairing and clipboard checks for 0.1.2-dev
+
+On the Hisense, the tester reported that browser-based APK installation and a remote message worked. Both the Pair phone QR and manual IP failed before any TV approval prompt. Streaming remains untested on this device. The browser connects to HTTP port 8844. Phone pairing uses HTTPS port 8845.
+
+On a software-emulated Android 10 TV with the earlier debug receiver, the first synthetic HTTPS pairing POST returned HTTP 408. Repeating the request produced a pending code and a TV prompt. A separate harness loaded the signed 0.1.1-dev phone APK's network code on the emulator, verified the TV pin and matching code, and polled once successfully before a subsequent timeout. This does not establish the cause on the Hisense or verify a full pairing.
+
+For a device retest, keep the TV app open. Try each pairing method separately, forgetting the phone on both devices between runs. Check for matching codes, a single prompt, successful approval and automatic reconnection. Record the exact new error if pairing fails. The phone retries a transient failure once with the same request ID or pending credential.
+
+In **Browse**, open a test video such as `https://media.example.org/clip.mp4?token=demo%2B1&x=2`. Long-press its row in **Videos** without connecting to a TV. Paste into a text field and compare the complete URL, including the encoded query. Check that an ordinary tap still selects a video.
+
 ## Persistent signing for 0.1.1-dev
+
+### Private prerelease
+
+[Release run 51891750428](https://github.com/darvilp/ATVRelay/actions/runs/51891750428) published [v0.1.1-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.1-dev) from `ee62cba`. Both downloaded assets passed the APK audit and matched the persistent signer. Compared with the earlier test artifact, only the embedded Git revision and signature metadata changed. Use the digests below for the GitHub release downloads.
+
+| File | SHA-256 |
+| --- | --- |
+| ATVRelay-TV.apk | `74370b37846518465c63153e2ba5d29133bf661800630cf1633f22daa5386ad4` |
+| ATVRelay-Phone.apk | `0b306687fad6eebedfa599da9a4ae72be5dcfd570ac6e6be0dfb30cb510ebda2` |
+
+### Earlier Actions artifact
 
 [Run 51887272259](https://github.com/darvilp/ATVRelay/actions/runs/51887272259) built commit [a51fcdb](https://github.com/darvilp/ATVRelay/commit/a51fcdb5b0e98e6c8fb0be8626549e7a8b6b1a0e) on 26 December 2026. The build, JVM tests, browser transfer test and [signing job](https://github.com/darvilp/ATVRelay/actions/runs/51887272259/job/160422269910) passed. Publication was skipped.
 

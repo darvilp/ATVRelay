@@ -1,10 +1,16 @@
 package dev.atvrelay.phone
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.os.Build
+import android.os.PersistableBundle
 import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.activity.compose.LocalActivity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -282,6 +289,7 @@ private fun Options(choice: Choice, change: (Choice)->Unit) {
     if(choice.video.kind=="DASH") Hint("Live DASH requires Direct. Through phone supports clear, static presentations.")
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun VideoSheet(m: PhoneModel,b: Browser) {
     if (m.videos.isEmpty()) {
@@ -289,15 +297,32 @@ internal fun VideoSheet(m: PhoneModel,b: Browser) {
         Action("Open in browser",full) { b.external() }
         return
     }
+    val context = LocalContext.current
     val selected = m.choice?.takeIf { choice -> m.videos.any { it.url == choice.video.url } }
         ?: m.choose(m.videos.first())
     Hint(if (m.connected) m.state.optString("name") + if(m.busy) " · Playing" else " · Ready"
         else "Select a TV to play")
     Column(full.heightIn(max=230.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        m.videos.forEach { v ->
+        for (v in m.videos) key(v.url) {
             val chosen = v.url == selected.video.url
             Row(full.clip(RoundedCornerShape(16.dp)).background(if(chosen) Color(0xff1b3b45) else Panel)
-                .clickable { m.choice=m.choose(v) }.padding(10.dp),
+                .combinedClickable(
+                    onClick = { m.choice = m.choose(v) },
+                    onLongClickLabel = "Copy video URL",
+                    onLongClick = {
+                        val clip = ClipData.newPlainText("Video URL", v.url)
+                        // Stream URLs can contain temporary access tokens.
+                        if (Build.VERSION.SDK_INT >= 33) clip.description.extras = PersistableBundle().apply {
+                            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                        }
+                        try {
+                            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+                            if (Build.VERSION.SDK_INT < 33) m.alert("Video URL copied")
+                        } catch (_: SecurityException) {
+                            m.alert("Clipboard access denied")
+                        }
+                    }
+                ).padding(10.dp),
                 verticalAlignment=Alignment.CenterVertically) {
                 RadioButton(chosen, onClick=null)
                 Column(Modifier.weight(1f).padding(start=12.dp)) {

@@ -51,12 +51,16 @@ class ReceiverTest {
     @Test fun trustedPhoneSurvivesRestartButCannotPairOthers() {
         var saved=emptyMap<String,String>()
         val access=Access(saved,{ saved=it })
-        val pending=access.join(body(),true,"source","pin").getString("pending")
+        val request=body()
+        val pending=access.join(request,true,"source","pin").getString("pending")
+        assertEquals(pending,access.join(request,true,"source","pin").getString("pending"))
         val id=access.pending.single().id
         problem(403) { access.decide(id,true,false) }
         access.decide(id,true,true)
         problem(409) { access.decide(id,true,true) }
         val token=access.poll(pending,true,"source").getString("token")
+        assertEquals(token,access.join(request,true,"source","pin").getString("token"))
+        assertTrue(access.pending.isEmpty())
         val fresh=Access(saved,{})
         val user=fresh.auth(token,true,false)
         fresh.forget(user.id)

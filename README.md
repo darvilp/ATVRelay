@@ -4,7 +4,9 @@ ATVRelay is a private Android TV and Google TV receiver with a built-in browser 
 
 ## Try the private build
 
-Sign in to GitHub and open [Android APKs](https://github.com/darvilp/ATVRelay/actions/workflows/android.yml). Choose a `main` run with a successful **sign** job. Under **Artifacts**, download **ATVRelay-signed** and unzip it for the TV APK, phone APK and `SHA256SUMS.txt`. The `unsigned-internal` archive is for CI only. See the [verification record](VERIFICATION.md) for the checked build, signer and remaining hardware tests.
+Sign in to GitHub for the [0.1.1-dev prerelease](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.1-dev). Native pairing can fail on this build before the TV shows an approval prompt. The guest browser worked on the same TV.
+
+For newer builds, open [Android APKs](https://github.com/darvilp/ATVRelay/actions/workflows/android.yml) and choose a `main` run with a successful **sign** job. Under **Artifacts**, download **ATVRelay-signed** and unzip it for the TV APK, phone APK and `SHA256SUMS.txt`. The `unsigned-internal` archive is for CI only. See the [verification record](VERIFICATION.md) for the checked build, signer and remaining hardware tests.
 
 **The GitHub prerelease `v0.1.0-dev` uses a debug key.** If you installed it or a local debug build, save any Inbox files you need before uninstalling the old app once. Uninstalling deletes local data and pairings. Install the new APK and pair again. Starting with `0.1.1-dev`, builds signed with the [persistent certificate](signing-cert.sha256) support in-place upgrades.
 
@@ -19,6 +21,8 @@ The ordinary browser runs over unencrypted HTTP. Anyone able to intercept traffi
 ## Playback
 
 Start at a site in **Browse**, navigate to a video, press Play on the page if needed, then choose **Videos**. Only use sources you have permission to play. **Automatic** prefers direct TV access. A supported session-dependent source can use the phone. Only the selected media is available over the relay. Keep the phone reachable until playback ends.
+
+Starting with the **0.1.2-dev** phone build, tap a row in **Videos** to select it or long-press to copy its complete stream URL. This works without a paired TV. The URL may contain a temporary access token. The clipboard excludes request headers and cookies.
 
 From Android Share, choose streaming for a seekable video or explicitly copy it to Inbox. Press Up on the TV for controls, Down for Up Next and Back to close a panel or save position. ExoPlayer supports adaptive streams. mpv is an additional built-in engine for supported single files. External players take over control after launch.
 
