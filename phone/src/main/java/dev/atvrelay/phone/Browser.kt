@@ -90,19 +90,9 @@ internal class Browser(private val activity: MainActivity, private val model: Ph
                     val seen = generation
                     val source = page
                     if (req.method != "GET") return null
-                    val media = website(req.url.toString())?.takeIf { it.isHttps } ?: return null
-                    val kind = media.mediaKind() ?: return null
-                    val headers = req.requestHeaders.orEmpty()
-                    fun header(key: String) = headers.entries.firstOrNull { it.key.equals(key, true) }?.value.orEmpty()
-                    val ref = header("Referer")
-                    if (ref.isNotEmpty() && ref != source && !source.startsWith(ref)) return null
-                    val origin = header("Origin").takeIf { it.isNotEmpty() && source.startsWith("$it/") }.orEmpty()
-                    val ua = header("User-Agent").take(500)
+                    val video = mediaRequest(source, req.url.toString(), req.requestHeaders.orEmpty()) ?: return null
                     handler.post {
-                        if (seen == generation && visible) {
-                            add(Video(media.toString(), media.pathSegments.last().ifBlank { media.host }.take(100),
-                                kind, source, userAgent = ua, referrer = ref, origin = origin))
-                        }
+                        if (seen == generation && visible) add(video)
                     }
                     return null
                 }

@@ -31,6 +31,36 @@ internal fun HttpUrl.mediaKind(mime: String = ""): String? {
     }
 }
 
+internal fun mediaRequest(page: String, url: String, headers: Map<String, String>): Video? {
+    if (!url.startsWith("https://", true) || !page.startsWith("https://", true)) return null
+    val media = website(url) ?: return null
+    val kind = media.mediaKind() ?: return null
+    val top = website(page) ?: return null
+    fun header(key: String) = headers.entries.firstOrNull { it.key.equals(key, true) }?.value.orEmpty()
+    fun secure(value: String) = value.takeIf { it.startsWith("https://", true) }
+        ?.let(::website)?.takeIf { it.isHttps }
+
+    // The WebView can see media requests from an embedded player even when the
+    // top document cannot see its video element. Keep the page as the cookie boundary.
+    val ref = header("Referer")
+    val origin = header("Origin")
+    val referring = secure(ref)
+    val initiating = secure(origin)?.takeIf { it.encodedPath == "/" && it.query == null && it.fragment == null }
+    val firstParty = (ref.isEmpty() || referring?.sameOrigin(top) == true) &&
+        (origin.isEmpty() || initiating?.sameOrigin(top) == true)
+    // Never retain an embedded document's private path, query or fragment for replay.
+    val referrer = when {
+        referring == null -> ""
+        firstParty && ref == page.substringBefore('#') -> ref
+        else -> referring.resolve("/")?.toString().orEmpty()
+    }
+    val safeOrigin = initiating?.takeIf { referring == null || it.sameOrigin(referring) }
+        ?.toString()?.removeSuffix("/").orEmpty()
+    return Video(media.toString(), media.pathSegments.last().ifBlank { media.host }.take(100),
+        kind, page, userAgent = header("User-Agent").take(500), referrer = referrer,
+        origin = safeOrigin, allowPageCookies = firstParty)
+}
+
 internal data class Video(
     val url: String,
     val title: String,
@@ -43,7 +73,8 @@ internal data class Video(
     val fromTag: Boolean = false,
     val userAgent: String = "",
     val referrer: String = "",
-    val origin: String = ""
+    val origin: String = "",
+    val allowPageCookies: Boolean = true
 ) {
     val host get() = url.toHttpUrlOrNull()?.host.orEmpty()
     val details get() = listOfNotNull(
@@ -59,9 +90,11 @@ internal fun Video.including(other: Video) = other.copy(
     subtitle = other.subtitle.ifBlank { subtitle },
     height = other.height.takeIf { it > 0 } ?: height,
     seconds = other.seconds.takeIf { it > 0 } ?: seconds,
-    referrer = other.referrer.ifBlank { referrer },
+    // One URL can appear in different frames. Keep its two request hints together.
+    referrer = if (other.origin.isBlank() && other.referrer.isBlank()) referrer else other.referrer,
     userAgent = other.userAgent.ifBlank { userAgent },
-    origin = other.origin.ifBlank { origin }
+    origin = if (other.origin.isBlank() && other.referrer.isBlank()) origin else other.origin,
+    allowPageCookies = allowPageCookies && other.allowPageCookies
 )
 
 // Keep top-level manifests and distinct previews. Never fetch a playlist just to classify it.

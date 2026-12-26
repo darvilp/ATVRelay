@@ -302,7 +302,7 @@ class RelayService : Service() {
             if (video.userAgent.isNotBlank()) builder.header("User-Agent", video.userAgent)
             if (video.origin.isNotBlank()) builder.header("Origin", video.origin)
             if (video.referrer.isNotBlank()) builder.header("Referer", video.referrer)
-            if (url.sameOrigin(video.page.toHttpUrl())) {
+            if (video.allowPageCookies && url.sameOrigin(video.page.toHttpUrl())) {
                 CookieManager.getInstance().getCookie(url.toString())?.takeIf { it.isNotEmpty() }
                     ?.let { builder.header("Cookie", it) }
             }

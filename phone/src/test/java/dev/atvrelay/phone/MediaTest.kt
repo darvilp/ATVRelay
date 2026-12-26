@@ -22,6 +22,61 @@ class MediaTest {
         }
     }
 
+    @Test fun embeddedPlayerManifestIsDiscoveredWithoutSharingFrameCredentials() {
+        val page = "https://catalog.example.org/shows/episode"
+        val url = "https://cdn.example.org/_v8/Mix-Case_123/master.m3u8?sig=a%2Fb%3Dc&n=2"
+        val headers = mapOf(
+            "referer" to "https://player.example.org/embed/private?session=private",
+            "ORIGIN" to "https://player.example.org",
+            "User-Agent" to "WebView",
+            "Cookie" to "private-cookie", "Authorization" to "private-auth"
+        )
+        val master = requireNotNull(mediaRequest(page, url, headers))
+        assertEquals("HLS", master.kind)
+        assertEquals(url, master.url)
+        assertEquals(page, master.page)
+        assertEquals("https://player.example.org/", master.referrer)
+        assertEquals("https://player.example.org", master.origin)
+        assertEquals("WebView", master.userAgent)
+        assertFalse(master.toString().contains("private"))
+        assertFalse(master.allowPageCookies)
+        val dom = Video(url, "Episode", "HLS", page, fromTag = true)
+        assertFalse(master.including(dom).allowPageCookies)
+        assertFalse(dom.including(master).allowPageCookies)
+        assertEquals(master.referrer, master.including(dom).referrer)
+        assertEquals(master.origin, master.including(dom).origin)
+        val second = requireNotNull(mediaRequest(page, url, mapOf("Referer" to "https://second.example.org/")))
+        assertEquals("https://second.example.org/", master.including(second).referrer)
+        assertEquals("", master.including(second).origin)
+        val third = requireNotNull(mediaRequest(page, url, mapOf("Origin" to "https://third.example.org")))
+        assertEquals("", master.including(third).referrer)
+        assertEquals("https://third.example.org", master.including(third).origin)
+        val child = requireNotNull(mediaRequest(page, url.substringBefore("master") + "720p/variant.m3u8", headers))
+        assertEquals(listOf(master), groupSources(listOf(child, master)))
+        assertNull(mediaRequest(page, url.substringBefore("master") + "chunk.ts", headers))
+    }
+
+    @Test fun requestHintsAreScopedToThePageAndNeverRequiredForDetection() {
+        val page = "https://site.example.org/watch"
+        val url = "https://site.example.org/master.m3u8"
+        val same = requireNotNull(mediaRequest(page, url, mapOf("Referer" to page)))
+        assertEquals(page, same.referrer)
+        assertTrue(same.allowPageCookies)
+        val cross = requireNotNull(mediaRequest(page, url, mapOf("Referer" to "https://embed.example.org/")))
+        assertFalse(cross.allowPageCookies)
+        assertTrue(cross.origin.isEmpty())
+        val invalid = requireNotNull(mediaRequest(page, url, mapOf(
+            "Referer" to "https://name:pass@site.example.org/watch", "Origin" to "null")))
+        assertTrue(invalid.referrer.isEmpty())
+        assertTrue(invalid.origin.isEmpty())
+        assertFalse(invalid.allowPageCookies)
+        assertEquals("HLS", mediaRequest(page, url, emptyMap())?.kind)
+        assertNull(mediaRequest("about:blank", url, emptyMap()))
+        assertNull(mediaRequest(page, "blob:https://site.example.org/a", emptyMap()))
+        assertNull(mediaRequest(page, "http://site.example.org/unsafe.m3u8", emptyMap()))
+        assertNull(mediaRequest(page, "https://person:pass@site.example.org/unsafe.m3u8", emptyMap()))
+    }
+
     @Test fun mergesHeaderHintsAndRanksActiveManifestAbovePreview() {
         val root = "https://cdn.example.org/"
         val master = Video(root+"master.m3u8", "Episode", "HLS", active=true, fromTag=true)

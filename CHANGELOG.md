@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Detect eligible HTTPS media requests from embedded players when their referring page differs from the address bar.
 - Navigate ATVRelay on the TV from a paired phone. Remote now includes a D-pad, OK and Back, even when nothing is playing.
 - On Android 17, check Nearby devices access before local connections. If it is blocked, the phone offers a shortcut to app settings and checks again on return. The TV reports a blocked permission before starting the receiver.
 - The universal TV APK compresses the native player libraries to reduce download size. Android extracts the matching libraries at install time. Both players and all four CPU architectures remain available.

@@ -46,6 +46,12 @@ In an isolated desktop Chromium 156 check, three synthetic pages supplied the sa
 
 This illustrates why both signals matter. It does not establish an Android or real-site success rate. [Android’s request callback](https://developer.android.com/reference/android/webkit/WebViewClient#shouldInterceptRequest(android.webkit.WebView,%20android.webkit.WebResourceRequest)) omits blob URLs and later redirect hops. A browser-local blob alone cannot be handed to the TV. Cross-origin frames and session-bound media also need separate tests.
 
+## Embedded players
+
+The top document may contain only an iframe. A request made when the viewer taps Play can carry the embedded document's address as its referrer. Observe ordinary HTTPS media GETs from the current WebView even when that address differs from the top page. Keep the top page as the cookie boundary. For a cross-origin frame, retain at most the observed HTTPS origins for relay hints and omit browser cookies. Never fetch a playlist to classify it or read another frame's DOM.
+
+In a local Chromium fixture, a page on one host embedded a player from a second host. Tapping Play requested a master playlist on a third host. The top document returned zero media elements and the previous referrer check rejected the request. The regression tests cover retaining the signed URL, suppressing variants, rejecting segments and excluding cross-origin cookies. No live-site playback result is implied.
+
 ## Acceptance checks
 
 On an Android phone and a physical TV, open a favorite site's home page, browse to episode A, cast it, return to the listing and queue episode B. Confirm that A keeps playing, B appears once in the queue, and a late preview from the listing never appears as B. Repeat with an in-page episode change and Back/Forward. Verify that clearing site data ends the saved website session without forgetting paired TVs or favorite sites.

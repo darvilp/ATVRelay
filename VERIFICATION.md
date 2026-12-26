@@ -1,5 +1,9 @@
 # ATVRelay build verification
 
+## Unreleased embedded video discovery
+
+On an Android 10 phone emulator, a temporary test opened the Phone activity and loaded an offline page through Browse. A player in a cross-origin iframe triggered a synthetic HLS request on a third host. The WebView supplied the frame URL as the referrer, which the old filter would reject. Videos showed one HLS entry with the exact playlist path and encoded query. The retained frame referrer contained only its origin. The test used a scripted Play action and inspected the app's video list. It did not test a physical tap, a public website or playback on a TV.
+
 ## Unreleased phone D-pad
 
 Both debug and unsigned release variants built. Both debug APKs passed the package audit. The local tests passed, including a paired HTTPS client that sent each button twice with the same operation ID. The receiver dispatched each button once. The test rejected an unauthenticated client, a browser guest, conflicting replays and invalid keys.
