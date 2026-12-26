@@ -140,13 +140,10 @@ internal fun FavoriteSheet(b: Browser) {
 internal fun Devices(m: PhoneModel) {
     var host by remember { mutableStateOf("") }
     val activity = requireNotNull(LocalActivity.current)
-    val lan = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) m.visible(true) else m.alert("Allow local network access in Android Settings to reach the TV.")
-    }
-    if (!activity.canUseLan()) {
-        Hint("Use local network access to find and connect to the TV. Browsing still works without it.")
-        Action("Allow local network",full,primary=true) { lan.launch(LAN_PERMISSION) }
-        Action("App settings",full) { activity.startActivity(android.content.Intent(
+    if (!m.lanAvailable) {
+        Heading("Allow Nearby devices", 20)
+        Hint("To find and pair with your TV, open Permissions → Nearby devices and choose Allow. Then return here.")
+        Action("Open app settings",full,primary=true) { activity.startActivity(android.content.Intent(
             android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:" + activity.packageName))) }
         return
     }
@@ -224,7 +221,7 @@ internal fun Settings(m: PhoneModel, b: Browser) {
         confirmButton={TextButton({confirm=false;b.clear()}) {Text("Clear")}},
         dismissButton={TextButton({confirm=false}) {Text("Cancel")}})
     Heading("About & diagnostics",18)
-    Hint(if(activity.canUseLan()) "Local network access available" else "Local network access required")
+    Hint(if(m.lanAvailable) "Local network access available" else "Nearby devices permission required")
     Hint(if(m.connected) "Connected to ${m.peer?.name} · ${m.peer?.host}" else "No TV connected")
     Action("Diagnostics",full) { showDiagnostics(activity, tv = false) }
     Action("Version & updates",full) { showUpdates(activity) { !m.uploading && !RelayService.inUse() } }

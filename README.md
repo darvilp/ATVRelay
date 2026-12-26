@@ -6,7 +6,7 @@ ATVRelay sends links, files and video to Android TV and Google TV over your loca
 
 [Download both APKs and checksums from GitHub Releases](https://github.com/darvilp/ATVRelay/releases) · [Matching source and licenses](THIRD_PARTY.md) · [Signing certificate](signing-cert.sha256)
 
-Install **ATVRelay-TV.apk** on Android TV and **ATVRelay-Phone.apk** on your Android phone. Native pairing can fail before the TV shows its approval prompt. The phone retries interrupted requests once. If pairing fails, use the TV’s browser sender for messages and file transfers. See [verification and known limitations](VERIFICATION.md).
+Install **ATVRelay-TV.apk** on Android TV and **ATVRelay-Phone.apk** on your Android phone. On Android 17, check [Nearby devices access](#troubleshooting) if pairing times out before the TV shows its approval prompt. If pairing fails, use the TV’s browser sender for messages and file transfers. See [verification and known limitations](VERIFICATION.md).
 
 [Changelog](CHANGELOG.md) · [Roadmap](#roadmap) · [Report a security issue](SECURITY.md)
 
@@ -54,6 +54,8 @@ From Android Share, choose streaming for a seekable video or explicitly copy it 
 - Use standalone signed APKs. No split sets or unattended installs. Each app can check for public GitHub updates manually. The updater rejects mismatched packages, signers and downgrades.
 
 ## Troubleshooting
+
+On Android 17, open **Settings → Apps → ATVRelay Phone → Permissions → Nearby devices** and choose **Allow** if access is denied. Return to ATVRelay and choose the TV. Browser access can work while Android blocks the phone app. Version 0.1.4-dev can report this as a Wi-Fi timeout. No reinstall is needed.
 
 Wait for **Ready** on the TV. **Pair phone** uses a different QR from **Browser access**. If the browser works but native pairing fails, check that both devices use the same private network and that the phone can reach TCP port 8845. Check the clock on both devices if certificate verification fails. Never forward the port to the internet.
 

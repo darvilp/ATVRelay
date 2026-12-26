@@ -11,6 +11,7 @@ import android.provider.OpenableColumns
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.atvrelay.protocol.canUseLan
 import dev.atvrelay.protocol.recordFailure
 import dev.atvrelay.protocol.isLan
 import dev.atvrelay.protocol.probePin
@@ -21,10 +22,6 @@ import okhttp3.Call
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
 import javax.net.ssl.SSLException
-
-internal const val LAN_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
-internal fun Context.canUseLan() = Build.VERSION.SDK_INT < 37 || applicationInfo.targetSdkVersion < 37 ||
-    checkSelfPermission(LAN_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
 internal enum class Tab { Browse, Send, Remote, Queue }
 internal enum class Sheet { Devices, Settings, Videos, Tracks, Options, Favorite }
@@ -56,6 +53,8 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
     var state by mutableStateOf(JSONObject())
     var connected by mutableStateOf(false)
     var foreground by mutableStateOf(false)
+    var lanAvailable by mutableStateOf(app.canUseLan())
+        private set
     var problem by mutableStateOf("")
     var sendText by mutableStateOf("")
     var file by mutableStateOf<ChosenFile?>(null)
@@ -99,7 +98,15 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
     fun alert(s: String) { notice = s; messageId++ }
     fun visible(active: Boolean) {
         foreground = active
-        if (active && app.canUseLan()) {
+        if (active) {
+            lanAvailable = app.canUseLan()
+            if (!lanAvailable) {
+                record(Event.PERMISSION_DENIED)
+                connected = false
+                nearby.clear()
+            }
+        }
+        if (active && lanAvailable) {
             if (discovery == null) {
                 nearby.clear()
                 discovery = Discovery(app) { ip, name ->
@@ -218,9 +225,10 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
             alert(if (qr) "Use Pair phone in TV Devices, not the guest QR." else "Enter the local IPv4 address shown on the TV.")
             return
         }
-        if (!app.canUseLan()) {
+        lanAvailable = app.canUseLan()
+        if (!lanAvailable) {
             record(Event.PERMISSION_DENIED)
-            alert("Allow local network access for ATVRelay in Android settings.")
+            alert("Allow Nearby devices in Android settings to connect to the TV.")
             return
         }
         record(if (qr) Event.PAIR_QR else Event.PAIR_PROBE)

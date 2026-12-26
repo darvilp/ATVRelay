@@ -3,6 +3,8 @@ package dev.atvrelay.protocol
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.Build
+import androidx.core.content.PermissionChecker
 import okhttp3.*
 import java.io.IOException
 import java.net.*
@@ -11,6 +13,15 @@ import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.*
+
+// Target 36 inherits LAN access from INTERNET. On Android 17 users can still
+// revoke it. PermissionChecker checks the app-op even for a legacy grant.
+internal inline fun lanAllowed(api: Int, check: () -> Int): Boolean =
+    api < 37 || check() == PermissionChecker.PERMISSION_GRANTED
+
+fun Context.canUseLan() = lanAllowed(Build.VERSION.SDK_INT) {
+    PermissionChecker.checkSelfPermission(this, "android.permission.ACCESS_LOCAL_NETWORK")
+}
 
 fun lanIp(context: Context): String {
     val cm = context.getSystemService(ConnectivityManager::class.java)

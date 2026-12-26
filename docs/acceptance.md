@@ -28,6 +28,7 @@ Use harmless signed test APKs and synthetic or authorized clips. Include a small
 
 | Area | Required examples |
 | --- | --- |
+| Android 17 LAN access | Test fresh install and upgrade from 0.1.4-dev. Deny Nearby devices, then open Choose TV. Expect a settings shortcut, no connection attempt and a permission diagnostic. Grant access in Settings and return. Verify discovery and pairing without restarting. Revoke and restore access with a saved TV. A blocked TV receiver must not report Ready. |
 | Pair and reconnect | Discover, pair once, change IP, disable multicast and reconnect by address. Approve a PC from the trusted phone before and after Connect. Test both two-minute deadlines and the two-hour browser idle limit with a controlled clock. Forget the phone and reject old approvals. |
 | Browse and share | Favorite → listing → episode A → Videos → Play now. Return to the listing, queue B. Check one-result confirmation, preview suppression and scroll position. Share a direct URL, a phone file and an APK. Count actions after detection, aiming for two taps to play or queue. |
 | Control conflict | Race D-pad Next against natural completion. Drag a seek on A while B starts. Reorder while a browser removes the same entry. Refresh without replay. Verify volume keys work only in the active native Remote tab if supported. |
@@ -39,7 +40,7 @@ Use harmless signed test APKs and synthetic or authorized clips. Include a small
 ## Where the evidence comes from
 
 - **Every integrated change.** Run the relevant JVM tests, protocol examples, controlled HTTP failures and bundled browser tests. Build both APKs when shared code changes. Keep a regression test for each fixed retry or race defect.
-- **Android testing.** Cover the minimum versions (TV API 26 and phone API 29), API 36 and Android 17 with target API 37 for LAN permission denial and recovery. Record unsupported configurations and missing runs explicitly. Test D-pad focus and lifecycle on stable emulator images where available.
+- **Android testing.** Cover the minimum versions (TV API 26 and phone API 29), API 36 and Android 17 with the current target API 36 for LAN permission denial and recovery. Test runtime permission requests when raising the target to API 37. Record unsupported configurations and missing runs explicitly. Test D-pad focus and lifecycle on stable emulator images where available.
 - **Physical release check.** Repeat both core journeys on a physical TV, Android phone and desktop browser. Check QR readability from the couch, permission prompts, audio, captions, codec fallback, phone lock and controller latency. For benchmarks aim for five repeated trials, one fresh setup and an interrupted run.
 
 Record the build, device and OS, browser, network, fixture, route, player, expected and observed result, actions, elapsed time and retries. Report successes over attempts, median time and slowest run. Keep first use separate from repeat use. Label outcomes **passed**, **failed**, **blocked** or **untested**. Record a reproduction for every failure. Any duplicate playback or install, unapproved installation, loss of a completed item or leaked credential blocks the affected workflow from release.

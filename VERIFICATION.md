@@ -8,7 +8,11 @@ The local debug and unsigned release builds succeeded. All 40 offline tests pass
 
 The synthetic MP4 and MKV each have two AAC tracks and eight embedded caption cues. A desktop FFmpeg check decoded a frame after a seek in each file. The TV request tests substitute a synthetic origin for the network. They check redirects, range offsets, caption bytes and phone credential scope. They do not exercise a phone's Android file provider, a real TV decoder or the Android installer.
 
-An Android 10 software emulator opened the TV app on a previous test build but stalled during receiver startup on a repeat run. No new physical pairing or playback result is claimed. Use [the device checks](docs/acceptance.md#diagnostics-and-in-place-update) to test a signed upgrade from 0.1.3-dev and verify a retained pairing.
+An Android 10 software emulator opened the TV app on a previous test build but stalled during receiver startup on a repeat run.
+
+On a physical Android 17 phone with Nearby devices denied, manual IP and QR timed out before TV approval. The same phone's browser could reach the secure listener on an Android 10 TV. Allowing Nearby devices in Android settings restored discovery and pairing on 0.1.4-dev. This verified the settings workaround on the released build. The successful pairing method was not recorded. The updated permission screen, both pairing methods and playback still need testing on the next build.
+
+Use [the device checks](docs/acceptance.md#diagnostics-and-in-place-update) to test a signed upgrade from 0.1.3-dev and verify a retained pairing.
 
 ## 0.1.3-dev
 
@@ -71,7 +75,7 @@ This is the first release signed with the persistent certificate. The hashes bel
 | ATVRelay-TV.apk | `74370b37846518465c63153e2ba5d29133bf661800630cf1633f22daa5386ad4` |
 | ATVRelay-Phone.apk | `0b306687fad6eebedfa599da9a4ae72be5dcfd570ac6e6be0dfb30cb510ebda2` |
 
-A physical TV test confirmed browser-based APK installation and message delivery. Native pairing by QR and manual IP failed before the approval prompt. In an emulator, the receiver responded to a repeated pairing request with an approval code. A subsequent poll timed out. Full pairing remains unverified on the affected hardware.
+A physical TV test confirmed browser-based APK installation and message delivery. Native pairing by QR and manual IP failed before the approval prompt. In an emulator, the receiver responded to a repeated pairing request with an approval code. A subsequent poll timed out. See the later physical pairing result under 0.1.4-dev.
 
 ### 0.1.0-dev
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Android 17, check Nearby devices access before local connections. If it is blocked, the phone offers a shortcut to app settings and checks again on return. The TV reports a blocked permission before starting the receiver.
+
 - The universal TV APK compresses the native player libraries to reduce download size. Android extracts the matching libraries at install time. Both players and all four CPU architectures remain available.
 
 ## [0.1.4-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.4-dev)

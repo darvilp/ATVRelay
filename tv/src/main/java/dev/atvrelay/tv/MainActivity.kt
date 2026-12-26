@@ -102,6 +102,11 @@ internal class Tv(val activity:MainActivity) : Receiver {
     }
     fun start() {
         if (runner?.isActive==true) return
+        if (!activity.canUseLan()) {
+            record(Event.PERMISSION_DENIED)
+            status="Allow Nearby devices in app settings"
+            return
+        }
         runner=scope.launch {
             lock.withLock {
                 while(isActive) {

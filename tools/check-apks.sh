@@ -29,7 +29,14 @@ for role in phone tv; do
       exit 1
     fi
   fi
-  "$tools/aapt" dump permissions "$apk" | sort
+  permissions=$("$tools/aapt" dump permissions "$apk" | sort)
+  echo "$permissions"
+  grep -Fq "android.permission.INTERNET" <<< "$permissions"
+  if grep -Fq "targetSdkVersion:'36'" <<< "$info" &&
+     grep -Fq "android.permission.ACCESS_LOCAL_NETWORK" <<< "$permissions"; then
+    echo "$role should inherit LAN access from INTERNET while targeting API 36" >&2
+    exit 1
+  fi
 done
 python3 - "$release_dir" <<'PY'
 import sys
