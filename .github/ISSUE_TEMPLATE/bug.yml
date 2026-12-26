@@ -1,0 +1,41 @@
+name: Bug report
+description: Report a reproducible problem with an app or the browser sender.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use dummy input. Omit personal data, URLs, IP addresses, tokens, device names, codes, QR images, files and raw logs. [Report vulnerabilities privately](https://github.com/darvilp/ATVRelay/security/advisories/new).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did this happen?
+      multiple: true
+      options:
+        - Pairing
+        - TV
+        - Android phone
+        - Browser sender
+        - Playback
+        - Update or install
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: App versions and Android versions
+      description: Include both app versions for pairing. For the browser sender include the browser version.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps, expected result and actual result
+      description: For pairing, specify QR or manual address, whether the TV prompted, and whether the guest browser worked.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Optional diagnostic events
+      description: Review Settings → Diagnostics on each device. Paste only the sanitized text. Omit private details.
+      render: text

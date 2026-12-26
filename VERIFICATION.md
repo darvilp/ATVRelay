@@ -1,5 +1,15 @@
 # ATVRelay build verification
 
+## 0.1.4-dev
+
+The [Android workflow](https://github.com/darvilp/ATVRelay/actions/workflows/android.yml) builds both apps at version code 5. The signing job checks the persistent certificate and creates the checksum file. After publication, the read-only verification job checks the public Development feed using the updater’s own selection code. It tests both app roles, exclusion on Stable and suppression of the already-installed version.
+
+The local debug and unsigned release builds succeeded. All 40 offline tests passed, including the Chromium browser test against the real receiver API. The separate feed test runs only with a published release fixture. Both debug packages passed the APK audit.
+
+The synthetic MP4 and MKV each have two AAC tracks and eight embedded caption cues. A desktop FFmpeg check decoded a frame after a seek in each file. The TV request tests substitute a synthetic origin for the network. They check redirects, range offsets, caption bytes and phone credential scope. They do not exercise a phone's Android file provider, a real TV decoder or the Android installer.
+
+An Android 10 software emulator opened the TV app on a previous test build but stalled during receiver startup on a repeat run. No new physical pairing or playback result is claimed. Use [the device checks](docs/acceptance.md#diagnostics-and-in-place-update) to test a signed upgrade from 0.1.3-dev and verify a retained pairing.
+
 ## 0.1.3-dev
 
 [Release](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.3-dev) · [Build and tests](https://github.com/darvilp/ATVRelay/actions/runs/51899090665) · [Signing checks](https://github.com/darvilp/ATVRelay/actions/runs/51899090665/job/160462463005) · [Certificate fingerprint](signing-cert.sha256)
@@ -11,7 +21,7 @@ The workflow built version code 4 for both apps, verified the dependency invento
 | ATVRelay-TV.apk | `dev.atvrelay.tv` | 26 | `310602f86fc483ae0ee00a0d61bd41a413a7a9e7485e8cb1ee8d225ba96f1b6b` |
 | ATVRelay-Phone.apk | `dev.atvrelay.phone` | 29 | `37f13be1b8070355e56a975668c8d1b51614de3d1e341b12980d743e27898898` |
 
-The public feed included the prerelease and its version code. An in-app upgrade to a newer release still needs device testing.
+The public feed included the prerelease and its version code. The selection code picked the right asset for both app roles from version code 3, suppressed it at code 4 and excluded it on Stable.
 
 ## Reproduce the checks
 
@@ -24,6 +34,8 @@ ATV_BROWSER_TEST=1 ./gradlew testDebugUnitTest
 tools/check-apks.sh
 ~~~
 
+To exercise the media request tests with the full synthetic clip, run `tools/playback-sample.sh` first and set `ATV_SAMPLE_DIR` to the absolute path of `build/playback-sample` during the test run. Use a clean build or `--rerun-tasks` when changing fixture directories. With no fixture directory, the tests use small deterministic byte arrays.
+
 To check a release, download both APKs and the checksum file to a dedicated directory. Run the APK audit from the corresponding Git tag.
 
 ~~~sh
@@ -33,10 +45,11 @@ tools/check-apks.sh /path/to/downloads
 
 ## What the checks cover
 
+- The diagnostics tests check bounded storage, clearing, relative timestamps and exclusion of raw exceptions. The certificate test checks clock skew on new local identities.
 - The receiver tests exercise one-use guest admission, idle expiry, native revocation, duplicate and conflicting item requests, lost responses, receipt ownership, interrupted uploads, staging, deletion and a local path injection attempt.
 - The media tests exercise playlist parsing, constrained relay references, byte-range handling, static DASH templates, queue ordering, stale commands, two audio tracks, resume keys, privacy on persistence, container checks and fallback limits.
 - The network and updater tests exercise private and special-use destination filtering, literal address rejection, release channel selection and version ordering and APK role separation.
-- The integration test opens a real Netty HTTP listener and TLS listener on loopback, using the TV's actual API, HTML, CSS, JavaScript and disk-backed Inbox. The test host substitutes Android UI, player and installer callbacks. It does not execute APK installation or decode video. Browser tests use the URL encoded in the guest QR. The test never needs external content.
+- The integration test opens a real Netty HTTP listener and TLS listener on loopback, using the TV's actual API, HTML, CSS, JavaScript and disk-backed Inbox. The test host substitutes Android UI, player and installer callbacks. It does not execute APK installation or decode video. The TLS test checks a matching code, a single simulated approval, replay of the original request, authentication, revocation and rejection of a stale poll. Browser tests use the URL encoded in the guest QR. The test never needs external content.
 - The APK audit checks the signing certificate, size alignment, manifest permissions and launchers, archive integrity, required classes and native libraries. It compares the web files inside the TV APK directly with source. The TV contains mpv on four ABIs. The phone omits mpv.
 
 ## Previous builds

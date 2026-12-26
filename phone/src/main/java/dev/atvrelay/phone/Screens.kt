@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import dev.atvrelay.protocol.showDiagnostics
 import dev.atvrelay.protocol.showUpdates
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -225,6 +226,7 @@ internal fun Settings(m: PhoneModel, b: Browser) {
     Heading("About & diagnostics",18)
     Hint(if(activity.canUseLan()) "Local network access available" else "Local network access required")
     Hint(if(m.connected) "Connected to ${m.peer?.name} · ${m.peer?.host}" else "No TV connected")
+    Action("Diagnostics",full) { showDiagnostics(activity, tv = false) }
     Action("Version & updates",full) { showUpdates(activity) { !m.uploading && !RelayService.inUse() } }
 }
 

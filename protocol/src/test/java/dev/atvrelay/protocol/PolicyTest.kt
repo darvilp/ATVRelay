@@ -6,6 +6,17 @@ import org.junit.Test
 import java.net.InetAddress
 
 class PolicyTest {
+    @Test fun newIdentityToleratesSmallClockSkewWithoutChangingThePin() {
+        val identity = Identity.temporary()
+        val cert = identity.store.getCertificate("relay") as java.security.cert.X509Certificate
+        val now = System.currentTimeMillis()
+        cert.checkValidity(java.util.Date(now - 240_000))
+        assertThrows(java.security.cert.CertificateNotYetValidException::class.java) {
+            cert.checkValidity(java.util.Date(now - 360_000))
+        }
+        assertEquals(identity.pin, okhttp3.CertificatePinner.pin(cert))
+    }
+
     @Test fun handleLanAndPublicSeparately() {
         listOf("192.168.2.3","172.20.1.8","10.2.3.4").forEach { assertTrue(isLan(it)) }
         listOf("127.0.0.1","192.168.2.256","10.0.1","172.32.0.1","10.00.0.3","google.com").forEach { assertFalse(isLan(it)) }

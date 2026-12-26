@@ -34,8 +34,14 @@ class Identity private constructor(cert: HeldCertificate) {
     }
 
     companion object {
-        private fun create() = HeldCertificate.Builder().commonName("ATVRelay")
-            .duration(3650,TimeUnit.DAYS).ecdsa256().build()
+        private fun create(): HeldCertificate {
+            // Pairing can begin seconds after first launch, before both clocks sync.
+            // Leave existing identities and the client's certificate checks intact.
+            val now = System.currentTimeMillis()
+            return HeldCertificate.Builder().commonName("ATVRelay")
+                .validityInterval(now - TimeUnit.MINUTES.toMillis(5), now + TimeUnit.DAYS.toMillis(3650))
+                .ecdsa256().build()
+        }
 
         fun temporary() = Identity(create())
 

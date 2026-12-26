@@ -109,7 +109,8 @@ fun probePin(host: String, port: Int): String {
     require(isLan(host) && port == 8845)
     val trust = PeerTrust(null)
     (tls(trust).createSocket() as SSLSocket).use {
-        it.soTimeout = 6000
+        // A cold TV can take as long to negotiate TLS as the first pinned request.
+        it.soTimeout = 12000
         it.connect(InetSocketAddress(host,port), 5000)
         it.startHandshake()
     }

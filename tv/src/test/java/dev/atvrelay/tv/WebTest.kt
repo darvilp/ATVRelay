@@ -39,7 +39,15 @@ class WebTest {
                 inbox.update(e,"queued")
             }
         }
-        override fun changed() {}
+        var approvals=0
+        // Simulate the TV owner selecting Trust once. The API must still send
+        // a pending response and require polling with the original credential.
+        override fun changed() {
+            access.pending.singleOrNull { it.native }?.let {
+                approvals++
+                access.decide(it.id,true,true)
+            }
+        }
         override fun uploaded(e:Entry) {
             if(e.action=="install") {
                 installs++
@@ -77,6 +85,7 @@ class WebTest {
                     .redirectErrorStream(true).start()
                 if(!p.waitFor(140,TimeUnit.SECONDS)) p.destroyForcibly()
                 assertEquals(p.inputStream.bufferedReader().readText(),0,p.exitValue())
+                assertEquals(1,host.approvals)
                 assertEquals(1,host.plays)
                 assertEquals(1,host.installs)
                 val saved=host.inbox.entries.values.filter { it.visible }

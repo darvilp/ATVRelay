@@ -1,5 +1,7 @@
 package dev.atvrelay.tv
 
+import dev.atvrelay.protocol.Event
+import dev.atvrelay.protocol.record
 import dev.atvrelay.protocol.pairCode
 import org.json.JSONArray
 import org.json.JSONObject
@@ -60,13 +62,17 @@ internal class Access(
         expire()
         val request = pending.find { it.id==id } ?: fail(409,"Request already resolved")
         if (!tv && request.native) fail(403,"Only the TV can pair a phone")
-        if (!accept) { request.rejected=true; return }
+        if (!accept) {
+            if (request.native) record(Event.PAIR_DECLINED)
+            request.rejected=true
+            return
+        }
         if (clients.size >= 48) fail(429,"Disconnect a device first")
         val token = secret()
         val key = token.digest()
         clients[key]=Client(key,request.name,request.native,clock())
         request.grant=token
-        if (request.native) persist()
+        if (request.native) { persist(); record(Event.PAIR_APPROVED) }
     }
     fun join(body:JSONObject, native:Boolean, source:String, pin:String):JSONObject {
         expire()
@@ -82,6 +88,7 @@ internal class Access(
         val name = body.optString("name").titleText().take(35).ifEmpty { if(native) "Phone" else "Browser" }
         val request = Join(uuid(),if(native) name else "$name · $code",native,code,source,clock()+120000,op)
         joins.add(request)
+        if (native) record(Event.PAIR_PENDING)
         if (!native && (invitation.isNotEmpty() || seconds>0)) {
             if (invitation.isNotEmpty()) rotate() else allow(false)
             decide(request.id,true,true)

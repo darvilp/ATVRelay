@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Dialog
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
+import dev.atvrelay.protocol.showDiagnostics
 import dev.atvrelay.protocol.showUpdates
 import kotlinx.coroutines.*
 
@@ -322,6 +323,7 @@ private fun size(n:Long)=when {
         Tile("Default player     ·     "+(players[tv.engine] ?: apps[tv.external] ?: "External"),Modifier.fillMaxWidth(),true) { page="Player" }
         Tile("When already playing     ·     "+choices[tv.busy],Modifier.fillMaxWidth()) { page="Busy" }
         Tile("TV name     ·     "+tv.name,Modifier.fillMaxWidth()) { page="Name" }
+        Tile("Diagnostics",Modifier.fillMaxWidth()) { showDiagnostics(tv.activity, tv = true) }
         Tile("About & updates     ·     "+tv.activity.packageManager.getPackageInfo(tv.activity.packageName,0).versionName,Modifier.fillMaxWidth()) {
             showUpdates(tv.activity) { !tv.playback.visible && !tv.installerBusy && tv.list.none { it.busy } }
         }

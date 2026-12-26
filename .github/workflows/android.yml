@@ -64,6 +64,7 @@ jobs:
 
   sign:
     needs: build
+    environment: android-signing
     if: github.repository_id == '1510576964' && github.repository == 'darvilp/ATVRelay' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -85,8 +86,8 @@ jobs:
           name: unsigned-internal
       - name: Sign non-debug APKs and check the pinned certificate
         env:
-          STORE: ${{ secrets.ATVRELAY_KEYSTORE_BASE64 }}
-          PASSWORD: ${{ secrets.ATVRELAY_KEYSTORE_PASSWORD }}
+          STORE: ${{ secrets.ATVRELAY_RELEASE_STORE }}
+          PASSWORD: ${{ secrets.ATVRELAY_RELEASE_PASSWORD }}
         run: |
           if [[ -z "$STORE" || -z "$PASSWORD" ]]; then
             echo "::error::Both ATVRelay signing secrets are required."
@@ -169,7 +170,7 @@ jobs:
 
           Use the browser sender only on a trusted LAN. Approve APK installs on the TV. No content is included.
 
-          [Project source]($base/archive/refs/tags/$tag.tar.gz) · [Native sources, build scripts and notices]($base/blob/$tag/protocol/src/main/assets/licenses/SOURCES.md) · [Signing fingerprint]($base/blob/$tag/signing-cert.sha256)
+          [Changes]($base/blob/$tag/CHANGELOG.md) · [Project source]($base/archive/refs/tags/$tag.tar.gz) · [Native sources, build scripts and notices]($base/blob/$tag/protocol/src/main/assets/licenses/SOURCES.md) · [Signing fingerprint]($base/blob/$tag/signing-cert.sha256)
 
           <!-- atvrelay-version-code: $CODE -->
 
@@ -179,3 +180,31 @@ jobs:
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             "${flags[@]}" --title "ATVRelay $VERSION" --notes-file notes.md \
             ATVRelay-TV.apk ATVRelay-Phone.apk SHA256SUMS.txt
+
+  verify-update:
+    needs: [sign, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify both apps can discover the published update without credentials
+        env:
+          ATV_EXPECTED_VERSION: ${{ needs.sign.outputs.version }}
+          ATV_EXPECTED_CODE: ${{ needs.sign.outputs.code }}
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+          export ATV_RELEASE_FEED="$RUNNER_TEMP/releases.json"
+          for attempt in {1..8}; do
+            if curl -fsS --max-time 20 "https://api.github.com/repos/$GITHUB_REPOSITORY/releases?per_page=30" -o "$ATV_RELEASE_FEED" &&
+              jq -e --arg tag "v$ATV_EXPECTED_VERSION" 'any(.[]; .tag_name == $tag and (.assets | length) >= 3)' "$ATV_RELEASE_FEED" >/dev/null; then
+              break
+            fi
+            sleep 10
+          done
+          ./gradlew --no-daemon :protocol:testDebugUnitTest --tests dev.atvrelay.protocol.PublishedUpdateTest

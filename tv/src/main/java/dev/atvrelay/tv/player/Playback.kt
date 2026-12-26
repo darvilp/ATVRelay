@@ -1,5 +1,7 @@
 package dev.atvrelay.tv.player
 
+import dev.atvrelay.protocol.Event
+import dev.atvrelay.protocol.record
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -203,6 +205,8 @@ class Playback(private val activity: ComponentActivity) {
         if (request == "mpv" && e.sidecar)
             return errorState("External captions need ExoPlayer. Choose Play here.")
 
+        record(when { viaPhone -> Event.RELAY; e.local -> Event.LOCAL; else -> Event.DIRECT })
+        record(if (request == "mpv") Event.MPV else Event.EXO)
         val expected = ++generation
         val events = object : Events {
             override fun end() {
@@ -239,6 +243,13 @@ class Playback(private val activity: ComponentActivity) {
     private fun handleFailure(kind: Failure, reason: String) {
         val e = active ?: return
         val name = engineName
+        record(when (kind) {
+            Failure.DECODER -> Event.DECODER_FAILED
+            Failure.NETWORK -> Event.NETWORK_FAILED
+            Failure.ACCESS -> Event.ACCESS_FAILED
+            Failure.SOURCE -> Event.SOURCE_FAILED
+            Failure.UNSUPPORTED -> Event.UNSUPPORTED
+        })
         val recovery = recover(e, name, viaPhone, kind, switched)
         paused = !playing
         save()
@@ -274,6 +285,7 @@ class Playback(private val activity: ComponentActivity) {
     }
 
     private fun errorState(reason: String) {
+        record(Event.PLAYBACK_FAILED)
         message = reason
         noticeDeadline = 0
         tick++
@@ -421,6 +433,7 @@ class Playback(private val activity: ComponentActivity) {
                         require(current != null && current.seekable) { "Cannot seek in this video" }
                         val ms = command.optLong("value", -1)
                         require(ms >= 0)
+                        record(Event.SEEK)
                         current.seek(if (duration > 0) ms.coerceAtMost(duration) else ms.coerceAtMost(604_800_000))
                     }
                     "live" -> {
@@ -450,6 +463,7 @@ class Playback(private val activity: ComponentActivity) {
                         requireNotNull(current)
                         val track = requireNotNull(current.tracks.find { it.id == value }) { "Track no longer available" }
                         current.select(value)
+                        record(Event.TRACK_SELECTED)
                         list.update(when (track.type) {
                             "audio" -> entry.copy(audio = track.preference)
                             "captions" -> entry.copy(captions = track.preference)

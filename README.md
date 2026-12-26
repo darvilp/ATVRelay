@@ -8,9 +8,19 @@ ATVRelay sends links, files and video to Android TV and Google TV over your loca
 
 Install **ATVRelay-TV.apk** on Android TV and **ATVRelay-Phone.apk** on your Android phone. Native pairing can fail before the TV shows its approval prompt. The phone retries interrupted requests once. If pairing fails, use the TV’s browser sender for messages and file transfers. See [verification and known limitations](VERIFICATION.md).
 
+[Changelog](CHANGELOG.md) · [Roadmap](#roadmap) · [Report a security issue](SECURITY.md)
+
+### Screenshots
+
+| Android phone app · Videos | Browser sender · Send |
+| --- | --- |
+| ![Detected video and playback options](docs/screenshots/phone-video.png) | ![Browser page for links, text and files](docs/screenshots/browser-desktop.png) |
+
+The phone app is shown in landscape on an Android emulator. The browser capture uses a local test receiver. [See the mobile browser layout](docs/screenshots/browser-phone.png).
+
 ### Updating
 
-Install **0.1.3-dev** manually over signed 0.1.1-dev or 0.1.2-dev to start receiving development builds. Keep your existing data by installing over the previous release. The two apps check independently and can update in either order.
+Install **0.1.3-dev or later** manually over signed 0.1.1-dev or 0.1.2-dev to start receiving development builds. Keep your existing data by installing over the previous release. The two apps check independently and can update in either order.
 
 - On TV open **Settings → About & updates**. On the phone open **Settings → Version & updates**.
 - Select **Channel** to choose **Development** for prereleases and stable releases, or **Stable** for stable releases only. Development builds default to Development. A saved selection persists on that device. Switching never downgrades the app.
@@ -42,6 +52,20 @@ From Android Share, choose streaming for a seekable video or explicitly copy it 
 - Leaving the TV app stops receiving and ends browser visits. Paired phones can reconnect. Guest idle timeout is two hours. Failed incomplete uploads restart from byte zero. A retry with an active receipt should reuse the item. Check Inbox after the visit ends.
 - Use public HTTPS for direct video and download. No general LAN proxy, DRM circumvention, screen mirroring, transcoding, protected-content extraction, Google Cast, DLNA or FCast. Site-specific session renewal is outside this build. Phone relay is limited to supported clear HLS, static DASH layouts, progressive media and seekable phone files. Phone lock or network changes can interrupt it.
 - Use standalone signed APKs. No split sets or unattended installs. Each app can check for public GitHub updates manually. The updater rejects mismatched packages, signers and downgrades.
+
+## Troubleshooting
+
+Wait for **Ready** on the TV. **Pair phone** uses a different QR from **Browser access**. If the browser works but native pairing fails, check that both devices use the same private network and that the phone can reach TCP port 8845. Check the clock on both devices if certificate verification fails. Never forward the port to the internet.
+
+From 0.1.4-dev, reproduce the problem and open **Settings → Diagnostics** on both devices. The last 16 events show elapsed seconds from the first event still in memory. Look for `PAIR_REQUEST` and `PAIR_PENDING` on the TV. If both are missing, the request may have failed before reaching the receiver. Keep the TV app open. Choose **Show QR** on TV to scan a plain-text report or **Share** on the phone. Review the report before [filing a bug](https://github.com/darvilp/ATVRelay/issues/new/choose). No account, URL, device name or pairing code is included. **Clear** erases that device’s history.
+
+## Roadmap
+
+1. Verify native QR pairing, manual pairing and reconnection on physical TVs.
+2. Check direct and phone-relayed playback on-device, including seek, captions and recovery after Wi-Fi loss.
+3. Verify in-place upgrades on both devices while retaining paired clients and Inbox files.
+
+These are validation goals. [Build verification](VERIFICATION.md) records the evidence so far. The [design notes](docs/architecture.md) also describe longer-term options.
 
 ## Build and test
 

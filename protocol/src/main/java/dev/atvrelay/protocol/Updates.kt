@@ -127,18 +127,20 @@ fun showUpdates(activity: Activity, allowed: () -> Boolean = { true }) = with(ac
             scope.launch {
                 try {
                     val update = withContext(Dispatchers.IO) { checkGitHub(channel, tv, installed.code()) }
+                    record(if (update == null) Event.UP_TO_DATE else Event.UPDATE_AVAILABLE)
                     offer = update
                     if (update == null) ready("No newer release found on this channel.")
                     else ready((if (update.preview) "Prerelease" else "Stable release") +
                         " · ${update.version}\n\n${update.notes}")
                 } catch (e: CancellationException) { throw e }
-                catch (_: Exception) { ready("Could not check GitHub or verify release details. Try again later.") }
+                catch (_: Exception) { record(Event.CHECK_FAILED); ready("Could not check GitHub or verify release details. Try again later.") }
             }
         } else {
             scope.launch {
                 val file = File(cacheDir, "updates/update.apk")
                 try {
                     download(selected, installed, file) { dialog.setMessage("Downloading · $it%") }
+                    record(Event.UPDATE_VERIFIED)
                     if (isFinishing || isDestroyed || !dialog.isShowing ||
                         dialog.window?.decorView?.hasWindowFocus() != true || !allowed()) {
                         file.delete()
@@ -152,6 +154,7 @@ fun showUpdates(activity: Activity, allowed: () -> Boolean = { true }) = with(ac
                 } catch (e: CancellationException) { file.delete(); throw e }
                 catch (_: Exception) {
                     file.delete()
+                    record(Event.UPDATE_FAILED)
                     ready("Could not download, verify or open the update. Check your connection and free space.")
                 }
             }

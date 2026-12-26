@@ -1,6 +1,6 @@
 # ATVRelay design
 
-Design decisions · 25 December 2026 · See the [implementation notes](../README.md) for current support.
+These design decisions include future options. See the [README](../README.md) for current support and [verification notes](../VERIFICATION.md) for tested behavior.
 
 Make it easy to send something to an Android TV or Google TV from the device where it was found. The TV keeps received items usable after the sender disconnects. A phone-dependent stream is an explicit exception.
 

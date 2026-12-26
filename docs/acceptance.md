@@ -62,3 +62,10 @@ Verify the integrated apps on the same build. A successful compilation alone can
 | Share a phone video, choose streaming and lock the phone. Then disconnect it and return to the TV app after pressing Home. | Playback either survives the lock or explains the interruption. The queue stays intact, no unwanted copy appears and reopening never replays an old command. |
 
 When reporting an issue, include the step, app versions and visible error. Remove device names, local addresses, QR codes, media URLs and credentials from logs and screenshots.
+
+
+## Diagnostics and in-place update
+
+- On each device, clear Settings → Diagnostics. Try both pairing paths separately. First decline a request, then retry and approve. Record whether the TV received a request, prompted exactly once and remembered the phone after restart.
+- Test a synthetic URL with a recognizable dummy query string. Verify that neither device’s report includes that string, the file name, a network address, an approval number, the sender’s name or the media title. Check the phone share preview and the TV text QR. Verify Clear and a fresh process remove old events.
+- With the previous signed development build, keep a paired phone and a dummy Inbox file. Select Stable and verify the development build is excluded. Switch to Development and check for updates from the app. Cancel the Android installer once, retry, then install one device at a time. Check the version, file contents, pairing and reconnection after each restart. Verify the current version stops being offered.

@@ -3,14 +3,29 @@ import argparse
 import base64
 import getpass
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
 
 REPO = "github.com/darvilp/ATVRelay"
 PIN = Path(__file__).resolve().parents[1] / "signing-cert.sha256"
-STORE = "ATVRELAY_KEYSTORE_BASE64"
-PASSWORD = "ATVRELAY_KEYSTORE_PASSWORD"
+ENVIRONMENT = "android-signing"
+STORE = "ATVRELAY_RELEASE_STORE"
+PASSWORD = "ATVRELAY_RELEASE_PASSWORD"
+
+
+def check_environment():
+    endpoint = f"repos/darvilp/ATVRelay/environments/{ENVIRONMENT}"
+    def api(route):
+        return json.loads(subprocess.check_output(["gh", "api", "--hostname", "github.com", route]))
+
+    rules = api(endpoint).get("deployment_branch_policy") or {}
+    if not rules.get("custom_branch_policies") or rules.get("protected_branches"):
+        raise SystemExit("Configure a custom main-only deployment policy before uploading secrets.")
+    policy = api(endpoint + "/deployment-branch-policies")
+    if policy["total_count"] != 1 or [(p["type"], p["name"]) for p in policy["branch_policies"]] != [("branch", "main")]:
+        raise SystemExit("Only the main branch may deploy to android-signing.")
 
 
 def main():
@@ -32,8 +47,9 @@ def main():
     if args.check_only:
         return
 
+    check_environment()
     gh = ["gh", "secret"]
-    auth = ["--repo", REPO, "--app", "actions"]
+    auth = ["--repo", REPO, "--env", ENVIRONMENT]
     existing = subprocess.check_output(gh + ["list", *auth, "--json", "name", "--jq", ".[].name"], text=True)
     if set(existing.splitlines()) & {STORE, PASSWORD} and not args.replace:
         raise SystemExit("Signing secrets already exist. Use --replace only to restore this same key.")

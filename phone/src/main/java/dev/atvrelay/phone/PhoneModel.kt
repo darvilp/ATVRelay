@@ -1,5 +1,7 @@
 package dev.atvrelay.phone
 
+import dev.atvrelay.protocol.Event
+import dev.atvrelay.protocol.record
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -9,6 +11,7 @@ import android.provider.OpenableColumns
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.atvrelay.protocol.recordFailure
 import dev.atvrelay.protocol.isLan
 import dev.atvrelay.protocol.probePin
 import kotlinx.coroutines.*
@@ -122,7 +125,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
         val list = remembered
         viewModelScope.launch {
             runCatching { withContext(Dispatchers.IO) { disk.withLock { storage.save(list) } } }
-                .onFailure { alert("Pairing could not be saved on this phone.") }
+                .onFailure { record(Event.SAVE_FAILED); alert("Pairing could not be saved on this phone.") }
         }
     }
 
@@ -176,6 +179,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
                     if (readAt == stateVersion && target == peer) {
+                        if (connected) record(Event.CONNECTION_LOST)
                         connected = false
                         problem = failure(e)
                         if (e is Revoked) {
@@ -214,6 +218,12 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
             alert(if (qr) "Use Pair phone in TV Devices, not the guest QR." else "Enter the local IPv4 address shown on the TV.")
             return
         }
+        if (!app.canUseLan()) {
+            record(Event.PERMISSION_DENIED)
+            alert("Allow local network access for ATVRelay in Android settings.")
+            return
+        }
+        record(if (qr) Event.PAIR_QR else Event.PAIR_PROBE)
         pairing = true
         pairCode = ""
         pairJob = viewModelScope.launch {
@@ -221,6 +231,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
                 val key = pin ?: pairingRequest { probePin(ip, 8845) }
                 val saved = remembered.firstOrNull { it.pin == key }
                 if (saved != null) {
+                    record(Event.PAIR_RESTORED)
                     select(saved.copy(host = ip))
                     sheet = null
                     return@launch
@@ -229,20 +240,23 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
                     throw BadSource("New identity at this address. Scan Pair phone on the TV to verify it.")
                 val candidate = Peer(ip, key, "TV")
                 val request = json("name" to Build.MODEL.take(42), "operationId" to operation())
+                record(Event.PAIR_REQUEST)
                 var result = pairingRequest { candidate.request("pair", request) }
                 val expected = dev.atvrelay.protocol.pairCode(key, request.getString("operationId"))
                 if (result.optString("code") != expected) throw BadSource("The TV identity did not match. Scan Pair phone again.")
                 while (result.has("pending") && !result.has("token")) {
+                    if (pairCode.isEmpty()) record(Event.PAIR_PENDING)
                     pairCode = expected
                     delay(1000)
                     val pending = result.getString("pending")
                     result = pairingRequest { candidate.request("poll", json("pending" to pending)) }
                 }
+                record(Event.PAIR_APPROVED)
                 select(candidate.copy(token = result.getString("token"), name = result.optString("name", "TV")))
                 sheet = null
                 alert("TV paired. This phone will reconnect automatically.")
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { alert(pairingFailure(e, ip, pairCode.isNotEmpty())) }
+            catch (e: Exception) { recordFailure(e); alert(pairingFailure(e, ip, pairCode.isNotEmpty())) }
             finally { if (isActive) { pairing = false; pairCode = "" } }
         }
     }

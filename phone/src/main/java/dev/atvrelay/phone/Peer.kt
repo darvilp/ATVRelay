@@ -54,6 +54,8 @@ internal suspend fun <T> pairingRequest(send: () -> T): T = withContext(Dispatch
     } catch (e: IOException) {
         if (e is SSLException || (e !is SocketTimeoutException && e !is SocketException &&
                 e !is EOFException && e.cause !is EOFException)) throw e
+        recordFailure(e)
+        record(Event.PAIR_RETRY)
         delay(400)
         send()
     }
@@ -157,7 +159,8 @@ internal class PairStore(ctx: Context) {
         val cipher = cipher()
         cipher.init(Cipher.ENCRYPT_MODE, key)
         val bytes = cipher.iv + cipher.doFinal(data.toString().toByteArray())
-        prefs.edit().putString("devices", Base64.encodeToString(bytes, Base64.NO_WRAP)).apply()
+        check(prefs.edit().putString("devices", Base64.encodeToString(bytes, Base64.NO_WRAP)).commit())
+        if (list.isNotEmpty()) record(Event.PAIR_SAVED)
     }
 }
 

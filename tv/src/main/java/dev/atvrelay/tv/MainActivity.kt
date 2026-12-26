@@ -107,6 +107,7 @@ internal class Tv(val activity:MainActivity) : Receiver {
                 while(isActive) {
                     val addr=runCatching { lanIp(activity) }.getOrDefault("")
                     if (addr.isBlank()) {
+                        if (status != "Connect the TV to Wi-Fi or Ethernet") record(Event.LAN_UNAVAILABLE)
                         status="Connect the TV to Wi-Fi or Ethernet"
                         delay(2200)
                         continue
@@ -118,6 +119,7 @@ internal class Tv(val activity:MainActivity) : Receiver {
                         val server=localServer(addr,8845,identity,true) { api.install(this) }
                         try {
                             withContext(Dispatchers.IO) { server.start(wait=false) }
+                            record(Event.RECEIVER_READY)
                             active=true
                             pin=identity.pin
                             ip=addr
@@ -129,6 +131,7 @@ internal class Tv(val activity:MainActivity) : Receiver {
                                 delay(1000)
                             }
                         } finally {
+                            if (active) record(Event.RECEIVER_STOPPED)
                             active=false
                             ip=""
                             unpublish()
@@ -137,7 +140,8 @@ internal class Tv(val activity:MainActivity) : Receiver {
                         }
                     } catch (cancel:CancellationException) { throw cancel }
                     catch (e:Throwable) {
-                        android.util.Log.e("ATVRelay","Receiver startup: "+e.javaClass.simpleName,e)
+                        record(Event.RECEIVER_FAILED)
+                        recordFailure(e)
                         status="Receiver unavailable · retrying"
                         delay(4000)
                     }
@@ -146,6 +150,7 @@ internal class Tv(val activity:MainActivity) : Receiver {
         }
     }
     fun stop() {
+        if (active) record(Event.RECEIVER_STOPPED)
         active=false
         runner?.cancel()
         runner=null

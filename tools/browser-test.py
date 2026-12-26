@@ -13,14 +13,36 @@ assert 'sha256/'+base64.b64encode(hashlib.sha256(key).digest()).decode() == expe
 # The QR-pinned key above is the identity anchor, independent of the test IP.
 context=ssl.create_default_context(cadata=cert)
 context.check_hostname=False
-native=http.client.HTTPSConnection('127.0.0.1',8845,context=context,timeout=12)
-native.request('POST','/v1/pair',json.dumps({'operationId':'native-test-operation','name':'Phone'}),
-    {'X-ATVRelay':'1','Content-Type':'application/json'})
-response=native.getresponse()
-assert response.status==200,response.status
-pair=json.loads(response.read())
-assert len(pair['code'])==6 and 'pending' in pair and 'token' not in pair
-native.close()
+def native(endpoint, body=None, token=None, status=200):
+    conn=http.client.HTTPSConnection('127.0.0.1',8845,context=context,timeout=12)
+    headers={'X-ATVRelay':'1','Content-Type':'application/json'}
+    if token:
+        headers['Authorization']='Bearer '+token
+    try:
+        conn.request('POST' if body is not None else 'GET','/v1/'+endpoint,
+                     json.dumps(body) if body is not None else None,headers)
+        response=conn.getresponse()
+        assert response.status==status, (endpoint,response.status)
+        return json.loads(response.read())
+    finally:
+        conn.close()
+
+operation='native-test-operation'
+request={'operationId':operation,'name':'Phone'}
+pair=native('pair',request)
+digest=hashlib.sha256((expected_pin+':'+operation).encode()).digest()
+code=str((int.from_bytes(digest[:4],'big') % 1000000)).zfill(6)
+assert pair['code']==code and 'pending' in pair and 'token' not in pair
+native('state',token=pair['pending'],status=401)
+poll={'pending':pair['pending']}
+grant=native('poll',poll)
+assert grant['code']==code and grant['token']
+# Simulate lost replies over new TLS connections, then revoke the saved phone.
+assert native('poll',poll)['token']==native('pair',request)['token']==grant['token']
+assert 'queue' in native('state',token=grant['token'])
+native('access',{'command':'forget'},grant['token'])
+native('state',token=grant['token'],status=401)
+native('poll',poll,status=403)
 http=http.client.HTTPConnection('127.0.0.1',8844,timeout=12)
 http.request('POST','/v1/visits','{}',{'Origin':'https://example.invalid','X-ATVRelay':'1','Content-Type':'application/json'})
 assert http.getresponse().status==403
@@ -34,6 +56,12 @@ with sync_playwright() as pw:
     page.goto(url+'/#'+invitation)
     expect(page.locator('#status')).to_have_text('Connected')
     assert page.url==url+'/'
+    if os.environ.get('ATV_CAPTURE_DIR'):
+        folder=Path(os.environ['ATV_CAPTURE_DIR'])
+        page.screenshot(path=folder/'browser-phone.png',full_page=True)
+        page.set_viewport_size({'width':1280,'height':720})
+        page.screenshot(path=folder/'browser-desktop.png',full_page=True)
+        page.set_viewport_size({'width':412,'height':840})
     def button(name):
         return page.get_by_role('button',name=name,exact=True)
     def lose_ack(route):

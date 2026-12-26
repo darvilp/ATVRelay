@@ -1,0 +1,26 @@
+# Changelog
+
+## 0.1.4-dev
+
+- Review recent pairing, playback and update events in **Settings → Diagnostics**. Share text from the phone or display a text QR on the TV. Clear events on either device.
+- Give a cold TV more time to answer the initial connection. Allow five minutes of clock skew when creating a new local TLS identity. Check that Android saved the paired TV on the phone. Native pairing on affected TVs still needs device testing.
+- Extend protocol checks through approval, reconnection and revocation. Exercise direct and relayed subtitle requests and byte ranges with a synthetic source.
+- Move signing to a dedicated GitHub environment restricted to the main branch.
+
+## [0.1.3-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.3-dev)
+
+- Choose Development or Stable in each app’s update settings. Development includes prereleases.
+- Publish matching signed APKs with version metadata for manual update checks.
+
+## 0.1.2-dev (test build)
+
+- Retry interrupted pairing requests once and show which endpoint failed.
+- Long-press a detected video to copy its URL.
+
+## [0.1.1-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.1-dev)
+
+- Start using the persistent Android signing certificate for both apps.
+
+## 0.1.0-dev
+
+- First test build of the TV receiver, browser sender and Android phone app. This build used a debug signing key. See [migration instructions](README.md#updating).

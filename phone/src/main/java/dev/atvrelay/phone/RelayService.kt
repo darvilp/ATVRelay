@@ -199,6 +199,7 @@ class RelayService : Service() {
                 server = RelayServer(this, host, PORT, ::handle).apply { start() }
             }
             check(host == ip)
+            record(if (file != null) Event.PHONE_FILE else Event.PHONE_WEB)
             grants[grant.token] = grant
             return RelayTicket(grant.token, json(
                 "subtitle" to sidecar?.let { "https://$host:$PORT$it" },
@@ -250,6 +251,7 @@ class RelayService : Service() {
             opened = true
             return RelayResponse(result.status, result.mime, result.length, stream, result.headers)
         } catch (_: Exception) {
+            record(Event.RELAY_READ_FAILED)
             return empty(502)
         } finally {
             if (!opened) g.readers.decrementAndGet()

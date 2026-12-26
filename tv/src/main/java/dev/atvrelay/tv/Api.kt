@@ -65,6 +65,7 @@ internal class Api(private val tv:Receiver,private val address:String, private v
         val method=req.httpMethod.value
         val port=req.local.localPort
         val secure=port==8845
+        if (secure && path=="/v1/pair" && method=="POST") record(Event.PAIR_REQUEST)
         val host="$address:$port"
         val peer=req.local.remoteAddress
         if (!tv.active || !isLan(peer) && !(peer=="127.0.0.1" && address==peer) || req.headers["Host"]!=host)
