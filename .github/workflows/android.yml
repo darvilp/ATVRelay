@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
-      version: ${{ steps.package.outputs.version }}
+      sign: ${{ steps.signing.outputs.ready }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,8 +38,8 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-36" "platforms;android-37.0" "build-tools;35.0.0"
-      - name: Build both debug APKs
-        run: ./gradlew :tv:assembleDebug :phone:assembleDebug
+      - name: Build debug and unsigned release APKs
+        run: ./gradlew :tv:assembleDebug :phone:assembleDebug :tv:assembleRelease :phone:assembleRelease
       - name: Run JVM tests and the browser transfer test
         env:
           ATV_BROWSER_TEST: '1'
@@ -50,14 +50,72 @@ jobs:
           export ATV_CHROMIUM
           ATV_CHROMIUM=$(command -v google-chrome)
           ./gradlew --no-daemon testDebugUnitTest
-      - name: Check signatures, contents and version, then package the APKs
+      - name: Audit debug builds
+        run: tools/check-apks.sh
+      - name: Check signing configuration on private main
+        id: signing
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.event.repository.private
+        env:
+          HAS_STORE: ${{ secrets.ATVRELAY_KEYSTORE_BASE64 != '' }}
+          HAS_PASSWORD: ${{ secrets.ATVRELAY_KEYSTORE_PASSWORD != '' }}
+          PUBLISH: ${{ inputs.prerelease }}
+        run: |
+          if [[ "$HAS_STORE" == true && "$HAS_PASSWORD" == true ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$PUBLISH" == true || "$HAS_STORE" != "$HAS_PASSWORD" ]]; then
+            echo "::error::Incomplete signing configuration. See docs/signing.md."
+            exit 1
+          else
+            echo "::warning::Tests only. Configure the signing secrets before distributing APKs."
+          fi
+      - name: Transfer only unsigned release inputs to the signing job
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-internal
+          path: |
+            phone/build/outputs/apk/release/phone-release-unsigned.apk
+            tv/build/outputs/apk/release/tv-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    if: needs.build.outputs.sign == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install signing tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-internal
+      - name: Sign non-debug APKs and check the pinned certificate
+        env:
+          STORE: ${{ secrets.ATVRELAY_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ATVRELAY_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          private=$(mktemp -d "$RUNNER_TEMP/signing.XXXXXXXX")
+          trap 'rm -rf -- "$private"' EXIT
+          printf '%s' "$STORE" | base64 --decode > "$private/key.p12"
+          printf '%s' "$PASSWORD" > "$private/password"
+          unset STORE PASSWORD
+          tools/sign-apks.sh "$private/key.p12" "$private/password" dist
+      - name: Check versions and package digests
         id: package
         run: |
-          tools/check-apks.sh
-          mkdir -p dist
-          cp tv/build/outputs/apk/debug/tv-debug.apk dist/ATVRelay-TV.apk
-          cp phone/build/outputs/apk/debug/phone-debug.apk dist/ATVRelay-Phone.apk
           cd dist
+          sha256sum --check SHA256SUMS.txt
           app_version() {
             "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$1" |
               sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p"
@@ -66,17 +124,18 @@ jobs:
           test -n "$version"
           test "$version" = "$(app_version ATVRelay-Phone.apk)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          sha256sum ATVRelay-TV.apk ATVRelay-Phone.apk | tee SHA256SUMS.txt
-          echo "Debug signed on this runner. A different signing key requires a clean install, which deletes local app data." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ATVRelay-debug
-          path: dist/
+          name: ATVRelay-signed
+          path: |
+            dist/ATVRelay-TV.apk
+            dist/ATVRelay-Phone.apk
+            dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
 
   prerelease:
-    needs: build
+    needs: sign
     if: github.event_name == 'workflow_dispatch' && inputs.prerelease && github.ref == 'refs/heads/main' && github.event.repository.private
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -85,11 +144,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ATVRelay-debug
+          name: ATVRelay-signed
       - name: Publish the checked APKs without replacing an existing tag
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.build.outputs.version }}
+          VERSION: ${{ needs.sign.outputs.version }}
         run: |
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
           tag="v$VERSION"
@@ -103,7 +162,7 @@ jobs:
           cat > notes.md <<'NOTES'
           Install **ATVRelay-TV.apk** on the TV and **ATVRelay-Phone.apk** on Android. Open the TV app and leave it in the foreground. Use the guest QR in a browser on a trusted LAN or choose **Pair phone** to connect the native app.
 
-          These private test APKs use a temporary GitHub runner debug key. Switching from another build may require uninstalling the old copy, which clears its data.
+          These APKs use the stable ATVRelay signing certificate. When switching from a debug build such as 0.1.0-dev, save needed files before uninstalling the old app. Uninstalling clears local data and pairing. Future builds with this certificate support in-place updates.
 
           ### SHA-256
           NOTES

@@ -4,9 +4,9 @@ ATVRelay is a private Android TV and Google TV receiver with a built-in browser 
 
 ## Try the private build
 
-Sign in to GitHub and download both APKs from [Releases](https://github.com/darvilp/ATVRelay/releases) or the **ATVRelay-debug** artifact on a successful [Android APKs run](https://github.com/darvilp/ATVRelay/actions/workflows/android.yml). Unzip the artifact before installing. The [verification record](VERIFICATION.md) identifies the separately signed local test build and remaining hardware checks.
+Sign in to GitHub and download both APKs from [Releases](https://github.com/darvilp/ATVRelay/releases) or the **ATVRelay-signed** artifact on a successful [Android APKs run](https://github.com/darvilp/ATVRelay/actions/workflows/android.yml). Unzip the artifact before installing. The [verification record](VERIFICATION.md) identifies the separately signed local test build and remaining hardware checks.
 
-**Signing matters for upgrades.** Each GitHub-hosted build generates a temporary debug key. Moving between runs or from the local build can require uninstalling the old app, which deletes that app's private files, settings and pairings. Use both APKs from the same run and save anything you need first.
+**Upgrading from 0.1.0-dev or a debug build?** Save needed Inbox files first. The switch to stable signing requires uninstalling the old package once, which deletes local data and pairings. Reinstall and pair again. Starting with 0.1.1-dev, use signed builds for in-place upgrades. See [signing and recovery](docs/signing.md).
 
 1. Install **ATVRelay-TV.apk** on the TV using your existing sideload method. Open **ATVRelay TV** from the launcher. Keep it on screen while receiving. The first installation has to reach the TV through a different tool.
 2. Scan the guest QR with a phone camera, or type the displayed HTTP address on a computer. **Connect** requests one visit. Use **Allow next connection** on the TV or a trusted phone to preapprove one browser for two minutes.
@@ -37,7 +37,7 @@ Use JDK 21, Gradle 8.13, Android SDK platforms 36 and 37.0 and Android build too
 ./gradlew :tv:assembleDebug :phone:assembleDebug testDebugUnitTest
 ~~~
 
-Outputs are under each application module's `build/outputs/apk/debug`. Preserve your private test key outside the repo for upgrades. The optional browser integration test uses Python with Playwright and cryptography, and Chromium at `/usr/bin/chromium`. Set `ATV_CHROMIUM` to use another Chrome or Chromium executable. Run it from the project root with the loopback ports free.
+Outputs are under each application module's `build/outputs/apk/debug`. Debug builds are separate from the [stable signing process](docs/signing.md). The optional browser integration test uses Python with Playwright and cryptography, and Chromium at `/usr/bin/chromium`. Set `ATV_CHROMIUM` to use another Chrome or Chromium executable. Run it from the project root with the loopback ports free.
 
 ~~~sh
 ATV_BROWSER_TEST=1 ./gradlew :tv:testDebugUnitTest --tests dev.atvrelay.tv.WebTest
@@ -45,9 +45,9 @@ ATV_BROWSER_TEST=1 ./gradlew :tv:testDebugUnitTest --tests dev.atvrelay.tv.WebTe
 
 ## GitHub builds
 
-The [Android workflow](.github/workflows/android.yml) runs on pushes and pull requests to `main`. It builds both APKs, runs the JVM and browser tests, audits both packages and saves the APKs with `SHA256SUMS.txt` for 14 days. For a fresh build, select **Actions → Android APKs → Run workflow**.
+The [Android workflow](.github/workflows/android.yml) runs on pushes and pull requests to `main`. It builds both apps and runs JVM and browser tests. After [one-time signing setup](docs/signing.md), private `main` builds also sign, audit and save both release APKs with `SHA256SUMS.txt` for 14 days. Pull requests only build and test. For a fresh build, select **Actions → Android APKs → Run workflow**.
 
-To publish a private test build, run the workflow manually on `main` and select **Publish both APKs as a private prerelease**. The release job uses the same checked files and only runs for a private repository. It takes the tag from both apps' shared version name, such as `v0.1.0-dev`. Existing tags are preserved. For the next release, increase the version code and set a new matching prerelease version name in both app modules.
+To publish a private test build, run the workflow manually on `main` and select **Publish both APKs as a private prerelease**. The release job uses the same checked files and only runs for a private repository. It takes the tag from both apps' shared version name, such as `v0.1.1-dev`. Existing tags are preserved. For the next release, increase the version code and set a new matching prerelease version name in both app modules.
 
 [Build verification](VERIFICATION.md) · [Architecture and ADRs](docs/architecture.md) · [Private HTTP contract](WIRE.md) · [Device acceptance](docs/acceptance.md) · [Generate synthetic media](tools/playback-sample.md)
 

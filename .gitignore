@@ -5,6 +5,12 @@
 local.properties
 *.keystore
 *.jks
+*.p12
+*.pfx
+*.pk8
+*.key
+*.pem
+keystore.properties
 *.apk
 *.aab
 *.log
