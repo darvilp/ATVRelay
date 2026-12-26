@@ -1,5 +1,5 @@
 """Run by WebTest with ATV_BROWSER_TEST=1. Only touches the loopback fixture."""
-import sys, ssl, base64, hashlib, json, http.client
+import os, sys, ssl, base64, hashlib, json, http.client
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from cryptography import x509
@@ -26,7 +26,7 @@ http.request('POST','/v1/visits','{}',{'Origin':'https://example.invalid','X-ATV
 assert http.getresponse().status==403
 http.close()
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox','--disable-background-networking'])
+    browser=pw.chromium.launch(executable_path=os.environ.get('ATV_CHROMIUM', '/usr/bin/chromium'), args=['--no-sandbox','--disable-background-networking'])
     page=browser.new_page(viewport={'width':412,'height':840})
     page.set_default_timeout(18000)
     errors=[]
