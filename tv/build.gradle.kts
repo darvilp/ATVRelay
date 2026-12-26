@@ -16,6 +16,9 @@ android {
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     packaging {
+        // Compress the four native player builds in the universal APK. Android
+        // extracts only the device's matching ABI during installation.
+        jniLibs.useLegacyPackaging = true
         resources.excludes += setOf("META-INF/INDEX.LIST","META-INF/DEPENDENCIES","META-INF/io.netty.versions.properties","META-INF/AL2.0","META-INF/LGPL2.1","META-INF/LICENSE*","META-INF/NOTICE*")
     }
 }

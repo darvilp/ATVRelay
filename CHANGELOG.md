@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.1.4-dev
+## Unreleased
+
+- The universal TV APK compresses the native player libraries to reduce download size. Android extracts the matching libraries at install time. Both players and all four CPU architectures remain available.
+
+## [0.1.4-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.4-dev)
 
 - Review recent pairing, playback and update events in **Settings → Diagnostics**. Share text from the phone or display a text QR on the TV. Clear events on either device.
 - Give a cold TV more time to answer the initial connection. Allow five minutes of clock skew when creating a new local TLS identity. Check that Android saved the paired TV on the phone. Native pairing on affected TVs still needs device testing.

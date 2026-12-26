@@ -34,7 +34,7 @@ done
 python3 - "$release_dir" <<'PY'
 import sys
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 from hashlib import sha256
 for role, label in [('tv','TV'),('phone','Phone')]:
     path=(Path(sys.argv[1])/f'ATVRelay-{label}.apk' if sys.argv[1]
@@ -54,6 +54,8 @@ for role, label in [('tv','TV'),('phone','Phone')]:
             for asset in ['index.html','style.css','app.js']:
                 assert f.read('assets/'+asset)==Path('tv/src/main/assets/'+asset).read_bytes()
             assert {n.split('/')[1] for n in engines}=={'arm64-v8a','armeabi-v7a','x86','x86_64'},engines
+            for n in engines:
+                assert f.getinfo(n).compress_type == ZIP_DEFLATED, f'Uncompressed player library: {n}'
             assert any(b'Ldev/atvrelay/tv/InstallResult;' in f.read(n) for n in dex)
         else:
             assert not engines
