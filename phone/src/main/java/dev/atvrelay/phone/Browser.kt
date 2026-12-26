@@ -47,6 +47,13 @@ internal class Browser(private val activity: MainActivity, private val model: Ph
         JSONArray(model.prefs.getString("favorites", "[]")).objects().map { Favorite(it.getString("label"), it.getString("url")) }
     }.getOrDefault(emptyList()))
     var edit by mutableStateOf<Favorite?>(null)
+    var rememberPages by mutableStateOf(model.prefs.getBoolean("rememberPages", true))
+        private set
+    var recent by mutableStateOf(
+        if (rememberPages) readHistory(model.prefs.getString("recentPages", "[]").orEmpty()) else emptyList()
+    )
+        private set
+    private val navigation = HistoryNavigation()
 
     private val web = lazy {
         WebView(activity).apply {
@@ -71,20 +78,33 @@ internal class Browser(private val activity: MainActivity, private val model: Ph
                     return website(request.url.toString())?.isHttps != true
                 }
                 override fun onPageStarted(view: WebView, url: String, icon: Bitmap?) {
+                    navigation.started()
                     reset(url)
                 }
                 override fun doUpdateVisitedHistory(view: WebView, url: String, reload: Boolean) {
-                    if (url != page) reset(url)
+                    if (url != page) {
+                        reset(url)
+                        // Single-page sites can change episodes without another page load.
+                        if (navigation.loaded) remember(view, url)
+                    }
                     history(view)
                 }
                 override fun onPageFinished(view: WebView, url: String) {
                     if (view.url == url) {
                         history(view)
+                        navigation.finished(url)
+                        if (navigation.loaded) remember(view, url)
                         inspect()
                     }
                 }
+                override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+                    if (request.isForMainFrame) navigation.failed(request.url.toString())
+                }
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, issue: WebResourceError) {
-                    if (request.isForMainFrame) error = "Couldn’t load this page. Check the address or try your browser."
+                    if (request.isForMainFrame) {
+                        navigation.failed(request.url.toString())
+                        error = "Couldn’t load this page. Check the address or try your browser."
+                    }
                 }
                 override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? {
                     val seen = generation
@@ -108,6 +128,23 @@ internal class Browser(private val activity: MainActivity, private val model: Ph
         }
     }
     val view get() = web.value
+
+    private fun remember(view: WebView, url: String) {
+        if (!rememberPages || !visible || url != page || view.url != url) return
+        val entry = recentPage(url, view.title.orEmpty()) ?: return
+        if (recent.firstOrNull() != entry) saveHistory(recent.visited(entry))
+    }
+    private fun saveHistory(pages: List<RecentPage>) {
+        recent = pages
+        model.prefs.edit().putString("recentPages", pages.takeIf { it.isNotEmpty() }?.encodeHistory()).apply()
+    }
+    fun removeRecent(entry: RecentPage) = saveHistory(recent - entry)
+    fun clearRecent() = saveHistory(emptyList())
+    fun rememberVisits(enabled: Boolean) {
+        rememberPages = enabled
+        model.prefs.edit().putBoolean("rememberPages", enabled).apply()
+        if (!enabled) clearRecent()
+    }
 
     private fun history(view: WebView) {
         canBack = view.canGoBack()
@@ -189,6 +226,7 @@ internal class Browser(private val activity: MainActivity, private val model: Ph
     }
     fun clear() {
         home()
+        clearRecent()
         if (web.isInitialized()) {
             view.clearCache(true)
             view.clearFormData()
@@ -221,5 +259,5 @@ internal class Browser(private val activity: MainActivity, private val model: Ph
     }
     fun pause() { if (web.isInitialized()) view.onPause() }
     fun resume() { if (web.isInitialized()) view.onResume() }
-    fun destroy() { generation++; if (web.isInitialized()) view.destroy() }
+    fun destroy() { visible = false; generation++; if (web.isInitialized()) view.destroy() }
 }

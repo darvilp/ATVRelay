@@ -13,6 +13,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -98,6 +100,7 @@ internal fun BrowseScreen(m: PhoneModel, b: Browser) {
                     }
                 }
                 if (b.favorites.isEmpty()) Hint("Save a site with the star. Browse to a video, then tap Videos to play it on TV.")
+                if (b.recent.isNotEmpty()) RecentPages(b)
                 Spacer(Modifier.height(12.dp))
             }
         } else {
@@ -121,6 +124,38 @@ internal fun BrowseScreen(m: PhoneModel, b: Browser) {
             }
         }
     }
+}
+
+@Composable
+private fun RecentPages(b: Browser) {
+    var expanded by remember { mutableStateOf(false) }
+    var clear by remember { mutableStateOf(false) }
+    Column(full) {
+        Row(full, verticalAlignment = Alignment.CenterVertically) {
+            Heading("Recent pages", 20)
+            Spacer(Modifier.weight(1f))
+            TextButton({ clear = true }) { Text("Clear") }
+        }
+        for (entry in if (expanded) b.recent else b.recent.take(4)) {
+            Row(full, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).clickable { b.browse(entry.url) }.padding(vertical = 10.dp)) {
+                    Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                    Text(entry.url.removePrefix("https://"), color = Dim, fontSize = 14.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                IconAction("Remove ${entry.title} from history", Icons.Default.Close, color = Dim) {
+                    b.removeRecent(entry)
+                }
+            }
+        }
+        if (b.recent.size > 4) TextButton({ expanded = !expanded }) {
+            Text(if (expanded) "Show less" else "Show all (${b.recent.size})")
+        }
+    }
+    if (clear) AlertDialog(onDismissRequest = { clear = false }, title = { Text("Clear recent pages?") },
+        text = { Text("Your favorites and website sign-ins stay saved.") },
+        confirmButton = { TextButton({ clear = false; b.clearRecent() }) { Text("Clear") } },
+        dismissButton = { TextButton({ clear = false }) { Text("Cancel") } })
 }
 
 @Composable
@@ -218,9 +253,17 @@ internal fun Settings(m: PhoneModel, b: Browser) {
     Hint("Automatic prefers a direct TV connection. Through phone needs this phone to stay reachable and may use mobile data.")
     Action("Stop phone streaming",full) { RelayService.stopAll(activity);m.alert("Phone streaming stopped.") }
     HorizontalDivider(color=Border)
+    Row(full.toggleable(b.rememberPages, role = Role.Switch, onValueChange = b::rememberVisits),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text("Remember recent pages")
+            Hint("Save up to $HISTORY_LIMIT pages on this phone. Turning this off clears the list.")
+        }
+        Switch(checked = b.rememberPages, onCheckedChange = null)
+    }
     Action("Clear website data",full) { confirm=true }
     if(confirm) AlertDialog(onDismissRequest={confirm=false}, title={Text("Clear website data?")},
-        text={Text("This signs you out of websites and may interrupt streaming. Your favorites and TVs stay saved.")},
+        text={Text("This clears recent pages, signs you out of websites and may interrupt streaming. Your favorites and TVs stay saved.")},
         confirmButton={TextButton({confirm=false;b.clear()}) {Text("Clear")}},
         dismissButton={TextButton({confirm=false}) {Text("Cancel")}})
     Heading("About & diagnostics",18)

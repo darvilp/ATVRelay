@@ -1,5 +1,13 @@
 # ATVRelay build verification
 
+## Unreleased phone history
+
+The debug and unsigned release phone builds succeeded. All 19 phone tests passed, including bounds, recency, URL filtering, saved data recovery and the order of WebView error callbacks.
+
+On an Android 10 emulator, a temporary test loaded a synthetic episode page through Browse, followed by an in-page episode change. Recent pages contained both episodes in reverse order and excluded an embedded frame, a token-bearing query and an error page from a local HTTPS server. WebView reported the HTTP 404 before the page-start callback.
+
+After a process restart, [Browse showed the saved pages](docs/screenshots/recent-pages.png) without opening a site. Tapping the older episode loaded it once and moved it to the front without duplication. The test then invoked the browser controls directly to check individual removal, disabling and re-enabling history and clearing website data. Physical phone testing is pending.
+
 ## 0.1.5-dev
 
 Both apps use version code 6. The following checks cover local builds before publication. The [release workflow](https://github.com/darvilp/ATVRelay/actions/workflows/android.yml) checks the signed APKs and tests the public update feed separately.

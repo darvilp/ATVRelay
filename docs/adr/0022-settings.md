@@ -24,7 +24,9 @@ Up and Down browse the settings. Right or OK enters the choices with the saved v
 
 **[Playback route](0005-playback-routing.md)** applies to web video sent from this phone. Start with **Automatic**. Offer **Ask before relay**, **Direct only** and **Through phone only**. Ask before relay prompts on the source phone only if the selected video needs that phone. Keep [streaming a local file separate from copying it](0006-phone-relay.md).
 
-**Clear website data** asks once before clearing the built-in browser's cookies and site storage. Explain that it can sign the user out and affect videos relying on those sessions. Keep favorite sites, TV pairings and preferences.
+**Remember recent pages** is on by default. Turning it off removes the local list and stops recording. **Clear** under Recent pages preserves website sessions.
+
+**Clear website data** asks once before clearing the built-in browser's cookies, recent pages and site storage. Explain that it can sign the user out and affect videos relying on those sessions. Keep favorite sites, TV pairings and preferences.
 
 ## Shared behavior
 

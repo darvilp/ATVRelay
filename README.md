@@ -44,6 +44,14 @@ With 0.1.5-dev or later on both devices, open **Remote** on a paired phone. The 
 
 Navigation works inside ATVRelay. Use the physical remote for approval prompts, Android settings, the launcher and external players. Browser guests keep their playback and queue controls.
 
+## Recent pages on the phone
+
+In the unreleased phone build, **Browse → Recent pages** shows the four most recent pages below Favorite sites. Tap a page to reopen it or **Show all** for up to 20 distinct pages. The list stays on the phone between launches. Opening Browse does not reload a site automatically.
+
+Use the × beside a page to remove it. Choose **Clear** to remove the list and keep favorites, sign-ins and TV pairings. Turn off **Settings → Remember recent pages** to clear the list and stop saving visits. **Clear website data** also removes recent pages and signs you out.
+
+History saves eligible HTTPS page titles and addresses. It skips detected streams, direct media links and most query strings. Some episode and listing IDs are kept. Page titles and paths can still reveal what you watched.
+
 ## Playback
 
 Start at a site in **Browse**, navigate to a video, press Play on the page if needed, then choose **Videos**. Only use sources you have permission to play. **Automatic** prefers direct TV access. A supported session-dependent source can use the phone. Only the selected media is available over the relay. Keep the phone reachable until playback ends.

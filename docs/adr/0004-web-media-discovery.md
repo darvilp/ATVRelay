@@ -6,11 +6,15 @@
 
 Build a lightweight, single-tab Android WebView into the phone sender. The primary journey begins at a site's home page. The user follows links, searches or browses categories, opens a video and casts it. Support Android Share and Paste as shortcuts into the same flow. A known direct media URL can skip the browser.
 
-The phone needs to run the page because the first usable media address may appear only after the user presses Play. Inspect the current page's media elements and observe permitted media requests during normal browsing. Load each page once. Skip a separate HTML fetch, site-specific extractors, tabs, a history manager and ad blocking in the first version.
+The phone needs to run the page because the first usable media address may appear only after the user presses Play. Inspect the current page's media elements and observe permitted media requests during normal browsing. Load each page once. Skip a separate HTML fetch, site-specific extractors, tabs, full session restoration and ad blocking in the first version.
 
 Include an address bar, Back, Forward, Refresh, a **Videos** button with a result count, and a way to clear saved website sessions. Keep sessions across visits where the site permits. No TV connection is required to browse.
 
 Put **Favorite sites** on the sender home screen. Let the user save, rename or remove a site shortcut and reopen it in one tap. Save the chosen page address and label locally. Avoid saving discovered stream URLs, session tokens or signed links as favorites. Clearing website sessions leaves shortcuts intact.
+
+### Recent pages
+
+Save up to 20 distinct main-frame HTTPS pages on the phone, newest first. Reopen on tap through the normal Browse flow. Keep WebView Back and Forward separate from this list. Record same-document navigation such as an episode change. Ignore failed loads, subresources and direct media. Never persist detected sources in history. Remove fragments and skip queries except short identifiers named `id`, `v`, `ep`, `episode`, `season` or `page`. A page title or path can still contain private information. Keep the list out of diagnostics. Let users remove individual pages, clear the list or disable recording entirely.
 
 ## Options and effort
 
