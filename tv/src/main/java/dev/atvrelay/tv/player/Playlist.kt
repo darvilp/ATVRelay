@@ -1,5 +1,6 @@
 package dev.atvrelay.tv.player
 
+import dev.atvrelay.protocol.Event
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
@@ -207,7 +208,11 @@ internal class Playlist {
     }
 }
 
-internal enum class Failure { DECODER, SOURCE, NETWORK, ACCESS, UNSUPPORTED }
+internal enum class Failure(val event: Event) {
+    DECODER(Event.DECODER_FAILED), SOURCE(Event.SOURCE_FAILED), NETWORK(Event.NETWORK_FAILED),
+    ACCESS(Event.ACCESS_FAILED), UNSUPPORTED(Event.UNSUPPORTED),
+    MANIFEST_INVALID(Event.MANIFEST_INVALID), MANIFEST_REJECTED(Event.MANIFEST_REJECTED)
+}
 internal enum class Recovery { SWITCH_PLAYER, SWITCH_ROUTE, ASK, RECONNECT, STOP }
 
 internal fun recover(
@@ -217,7 +222,7 @@ internal fun recover(
         Recovery.SWITCH_PLAYER
     kind == Failure.NETWORK && viaPhone -> Recovery.RECONNECT
     viaPhone || entry.local || entry.relay == null -> Recovery.STOP
-    kind !in listOf(Failure.NETWORK, Failure.SOURCE) -> Recovery.STOP
+    kind !in listOf(Failure.NETWORK, Failure.SOURCE, Failure.MANIFEST_INVALID) -> Recovery.STOP
     entry.route == "ask" -> Recovery.ASK
     entry.route == "auto" -> Recovery.SWITCH_ROUTE
     else -> Recovery.STOP

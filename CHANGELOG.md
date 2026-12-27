@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Explain ExoPlayer error 3002 as an invalid playlist. Automatic can try an available phone relay once. Ask before relay waits for confirmation and Direct only stays direct.
+- Stop retrying rejected playlists as if the phone were offline. Keep the selected video’s playback options when its browser request details arrive late. Accept a UTF-8 byte order mark on HLS playlists.
+
 ## [0.1.7-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.7-dev)
 
 - Check a TV connection from **Choose TV → Connection diagnostics** on the phone. Compare the last failure with a fresh test of both ports, the secure handshake and the receiver. Share a redacted report without ADB or re-pairing.

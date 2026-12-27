@@ -346,8 +346,7 @@ internal fun VideoSheet(m: PhoneModel,b: Browser) {
         return
     }
     val context = LocalContext.current
-    val selected = m.choice?.takeIf { choice -> m.videos.any { it.url == choice.video.url } }
-        ?: m.choose(m.videos.first())
+    val selected = m.choice?.refreshed(m.videos) ?: m.choose(m.videos.first())
     Hint(if (m.connected) m.state.optString("name") + if(m.busy) " · Playing" else " · Ready"
         else "Select a TV to play")
     Column(full.heightIn(max=230.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {

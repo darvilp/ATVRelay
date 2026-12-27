@@ -1,5 +1,6 @@
 package dev.atvrelay.tv.player
 
+import dev.atvrelay.protocol.Event
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -122,6 +123,45 @@ class PlaylistTest {
         assertEquals(Recovery.STOP, fail(paired, Failure.UNSUPPORTED))
         assertEquals(Recovery.STOP, fail(b, Failure.NETWORK))
         assertEquals(Recovery.RECONNECT, fail(paired, Failure.NETWORK, viaPhone = true))
+    }
+
+    @Test fun malformedManifestCanUseAnApprovedPhoneOnce() {
+        for (url in listOf("https://example.org/master.m3u8", "https://example.org/main.mpd")) {
+            val item = paired.copy(url = url, player = "exo")
+            val (kind, message) = exoFailure(3002, null, item.adaptive)
+            assertEquals(Event.MANIFEST_INVALID, kind.event)
+            assertTrue(message.contains("playlist") && message.contains("3002"))
+            fun after(entry: Episode, viaPhone: Boolean = false) = recover(entry, "exo", viaPhone, kind, false)
+            assertEquals(Recovery.SWITCH_ROUTE, after(item))
+            assertEquals(Recovery.ASK, after(item.copy(route = "ask")))
+            assertEquals(Recovery.STOP, after(item.copy(route = "direct")))
+            assertEquals(Recovery.STOP, after(item.copy(relay = null)))
+            assertEquals(Recovery.STOP, after(item, viaPhone = true))
+            assertEquals(Recovery.STOP, after(item.copy(route = "phone"), viaPhone = true))
+            val unsupported = exoFailure(3004, null, item.adaptive).first
+            assertEquals(Failure.UNSUPPORTED, unsupported)
+            assertEquals(Recovery.STOP, recover(item, "exo", false, unsupported, false))
+        }
+    }
+
+    @Test fun rejectedMediaStopsRetriesButTransportErrorsStillReconnect() {
+        val item = c.copy(relay = relay)
+        for (status in listOf(415, 422)) {
+            assertTrue(mediaRejected(status))
+            val (kind, message) = exoFailure(2004, status, item.adaptive)
+            assertEquals(Event.MANIFEST_REJECTED, kind.event)
+            assertTrue(message.contains(status.toString()))
+            assertEquals(Recovery.STOP, recover(item, "exo", true, kind, false))
+            assertEquals(Recovery.STOP, recover(item, "exo", false, kind, false))
+            assertEquals(Failure.UNSUPPORTED, sourceFailure(status))
+        }
+        for (status in listOf(null, 503)) {
+            assertFalse(mediaRejected(status))
+            val kind = exoFailure(if (status == null) 2002 else 2004, status, item.adaptive).first
+            assertEquals(Recovery.RECONNECT, recover(item, "exo", true, kind, false))
+        }
+        assertEquals(Failure.SOURCE, exoFailure(2004, 403, item.adaptive).first)
+        assertEquals(Failure.DECODER, exoFailure(3003, null, a.adaptive).first)
     }
 
     @Test fun twoTracksWithTheSameLanguageRemainIndividuallySelectable() {

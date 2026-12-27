@@ -30,6 +30,12 @@ internal val routes = linkedMapOf("auto" to "Automatic", "ask" to "Ask before re
 internal val players = linkedMapOf("auto" to "Automatic", "exo" to "ExoPlayer", "mpv" to "mpv", "external" to "External player")
 internal data class Choice(val video: Video, val player: String, val route: String,
     val subtitle: String = video.subtitle, val quality: String = "", val audio: String = "", val captions: String = "")
+
+// WebView can supply the actual request after the user has opened Videos.
+// Keep their playback choices but use the current request for that page and URL.
+internal fun Choice.refreshed(sources: List<Video>): Choice? =
+    sources.firstOrNull { it.url == video.url && it.page == video.page }?.let { copy(video = it) }
+
 internal data class Submission(val peer: Peer, val body: JSONObject, val upload: ChosenFile?,
     val ticket: RelayTicket?, var id: String = "")
 internal fun failure(e: Throwable): String = when (e) {

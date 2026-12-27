@@ -18,6 +18,8 @@ import kotlinx.coroutines.*
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
+import okhttp3.Response
+import org.xml.sax.SAXException
 import org.json.JSONObject
 
 internal data class ChosenFile(val uri: Uri, val name: String, val length: Long, val mime: String) {
@@ -221,9 +223,6 @@ class RelayService : Service() {
         super.onDestroy()
     }
 
-    private fun empty(status: Int, headers: Map<String,String> = emptyMap()) =
-        RelayResponse(status, "text/plain", 0, ByteArrayInputStream(ByteArray(0)), headers)
-
     private fun handle(req: RelayRequest): RelayResponse {
         if (req.method != "GET" && req.method != "HEAD") return empty(405)
         if (!req.authorization.startsWith("Bearer ")) return empty(403)
@@ -293,10 +292,14 @@ class RelayService : Service() {
         val url = child.url
         val video = g.web!!
         if (!url.isHttps || url.username.isNotEmpty() || url.password.isNotEmpty()) return empty(403)
-        val builder = Request.Builder().url(url).header("Accept-Encoding", "identity")
-        if (range.isNotEmpty() && !child.playlist && !child.dash) {
-            if (!range.matches(Regex("bytes=[0-9]{0,19}-[0-9]{0,19}"))) return empty(416)
-            builder.header("Range", range)
+        val builder = Request.Builder().url(url)
+        // Let OkHttp decompress manifests before the size check. Preserve byte offsets for media.
+        if (!child.playlist && !child.dash) {
+            builder.header("Accept-Encoding", "identity")
+            if (range.isNotEmpty()) {
+                if (!range.matches(Regex("bytes=[0-9]{0,19}-[0-9]{0,19}"))) return empty(416)
+                builder.header("Range", range)
+            }
         }
         if (video.page.isNotBlank() && url.sameOrigin(video.url.toHttpUrl())) {
             if (video.userAgent.isNotBlank()) builder.header("User-Agent", video.userAgent)
@@ -307,39 +310,54 @@ class RelayService : Service() {
                     ?.let { builder.header("Cookie", it) }
             }
         }
-        val response = safeGet(builder.build())
-        try {
-            val type = response.header("Content-Type").orEmpty().substringBefore(';').trim()
-            val body = response.body
-            val fields = listOf("Accept-Ranges", "Content-Range").mapNotNull { key ->
-                response.header(key)?.let { key to it }
-            }.toMap()
-            if (body == null || !response.isSuccessful || type.startsWith("text/html", true)) {
-                response.close()
-                return empty(if (response.isSuccessful) 415 else response.code, fields)
-            }
-            if (child.playlist || child.dash || "mpegurl" in type.lowercase() || type.contains("dash+xml",true)) {
-                val src = body.source()
-                val text = response.use {
-                    if (src.request(2_097_153L)) throw BadSource("Playlist is too large.")
-                    src.readUtf8()
-                }
-                if (child.dash || type.contains("dash+xml",true)) {
-                    val mpd = rewriteDash(text,response.request.url) { pattern ->
-                        "https://$host:$PORT${g.dashPath(pattern)}"
-                    }.toByteArray()
-                    return RelayResponse(200, "application/dash+xml", mpd.size.toLong(), mpd.inputStream())
-                }
-                val bytes = rewritePlaylist(text, response.request.url) { u, playlist ->
-                    "https://$host:$PORT${g.register(u, playlist)}"
-                }.toByteArray()
-                return RelayResponse(200, "application/vnd.apple.mpegurl", bytes.size.toLong(), bytes.inputStream())
-            }
-            return RelayResponse(response.code, type.ifBlank { "application/octet-stream" },
-                body.contentLength(), body.byteStream(), fields)
-        } catch (e: Exception) {
-            response.close()
-            throw e
+        return relayWebResponse(safeGet(builder.build()), child.playlist, child.dash,
+            { u, playlist -> "https://$host:$PORT${g.register(u, playlist)}" },
+            { pattern -> "https://$host:$PORT${g.dashPath(pattern)}" })
+    }
+}
+
+private fun empty(status: Int, headers: Map<String, String> = emptyMap()) =
+    RelayResponse(status, "text/plain", 0, ByteArrayInputStream(ByteArray(0)), headers)
+
+// A rejected playlist is a source error. Let read failures propagate as transport errors.
+internal fun relayWebResponse(
+    response: Response, playlist: Boolean, dash: Boolean,
+    register: (HttpUrl, Boolean) -> String, dashPath: (DashPattern) -> String
+): RelayResponse {
+    val type = response.header("Content-Type").orEmpty().substringBefore(';').trim()
+    val fields = listOf("Accept-Ranges", "Content-Range").mapNotNull { key ->
+        response.header(key)?.let { key to it }
+    }.toMap()
+    val body = response.body
+    if (!response.isSuccessful) {
+        if (response.code in listOf(401, 403, 410)) record(Event.RELAY_ACCESS_DENIED)
+        body?.close()
+        return empty(response.code, fields)
+    }
+    if (body == null || type.equals("text/html", true) || type.equals("application/xhtml+xml", true)) {
+        if (body != null) record(Event.RELAY_HTML)
+        body?.close()
+        return empty(415)
+    }
+    val mpd = dash || type.contains("dash+xml", true)
+    if (!playlist && !mpd && !type.contains("mpegurl", true)) {
+        return RelayResponse(response.code, type.ifBlank { "application/octet-stream" },
+            body.contentLength(), body.byteStream(), fields)
+    }
+    return try {
+        val text = body.use {
+            val src = it.source()
+            if (src.request(2_097_153L)) throw BadSource("Playlist is too large.")
+            src.readUtf8()
         }
+        val base = response.request.url
+        val document = if (mpd) rewriteDash(text, base, dashPath) else rewritePlaylist(text, base, register)
+        val bytes = document.toByteArray()
+        val mime = if (mpd) "application/dash+xml" else "application/vnd.apple.mpegurl"
+        RelayResponse(200, mime, bytes.size.toLong(), bytes.inputStream())
+    } catch (error: Exception) {
+        if (error !is BadSource && error !is SAXException) throw error
+        record(Event.MANIFEST_REJECTED)
+        empty(422)
     }
 }

@@ -243,13 +243,7 @@ class Playback(private val activity: ComponentActivity) {
     private fun handleFailure(kind: Failure, reason: String) {
         val e = active ?: return
         val name = engineName
-        record(when (kind) {
-            Failure.DECODER -> Event.DECODER_FAILED
-            Failure.NETWORK -> Event.NETWORK_FAILED
-            Failure.ACCESS -> Event.ACCESS_FAILED
-            Failure.SOURCE -> Event.SOURCE_FAILED
-            Failure.UNSUPPORTED -> Event.UNSUPPORTED
-        })
+        record(kind.event)
         val recovery = recover(e, name, viaPhone, kind, switched)
         paused = !playing
         save()
@@ -265,27 +259,31 @@ class Playback(private val activity: ComponentActivity) {
             }
             Recovery.ASK -> {
                 needsPhone = true
-                errorState("Continue on your phone to use its connection.")
+                showProblem("Continue on your phone to use its connection.")
             }
             Recovery.RECONNECT -> {
                 val now = SystemClock.elapsedRealtime()
                 if (retryDeadline == 0L) retryDeadline = now + 30_000
                 if (now >= retryDeadline || ++retryNumber > 3) {
-                    errorState("Phone unavailable. Reconnect, then Retry or Skip.")
+                    showProblem("Phone unavailable. Reconnect, then Retry or Skip.")
                     return
                 }
                 val expected = generation
-                errorState("Reconnecting to phone · $retryNumber of 3")
+                showProblem("Reconnecting to phone · $retryNumber of 3")
                 main.postDelayed({
                     if (generation == expected) launch(name)
                 }, 1500L * retryNumber)
             }
-            Recovery.STOP -> errorState(reason)
+            Recovery.STOP -> showProblem(reason)
         }
     }
 
     private fun errorState(reason: String) {
         record(Event.PLAYBACK_FAILED)
+        showProblem(reason)
+    }
+
+    private fun showProblem(reason: String) {
         message = reason
         noticeDeadline = 0
         tick++

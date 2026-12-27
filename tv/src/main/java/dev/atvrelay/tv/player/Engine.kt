@@ -20,6 +20,8 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.ui.PlayerView
 import org.json.JSONObject
 import java.io.File
@@ -75,10 +77,51 @@ internal interface Events {
     fun failed(kind: Failure, reason: String)
 }
 
-internal fun sourceFailure(status: Int): Failure = when (status) {
-    401, 403, 410 -> Failure.SOURCE
-    404, 451 -> Failure.ACCESS
+internal fun mediaRejected(status: Int?) = status == 415 || status == 422
+
+internal fun sourceFailure(status: Int, adaptive: Boolean = false): Failure = when {
+    mediaRejected(status) -> if (adaptive) Failure.MANIFEST_REJECTED else Failure.UNSUPPORTED
+    status == 401 || status == 403 || status == 410 -> Failure.SOURCE
+    status == 404 || status == 451 -> Failure.ACCESS
     else -> Failure.NETWORK
+}
+
+@OptIn(UnstableApi::class)
+private fun httpStatus(error: Throwable): Int? = generateSequence(error) { it.cause }.take(8)
+    .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
+
+// Media3 retries loads before the player reports an error. Repeating a rejected
+// playlist request cannot fix it, even when the phone itself is reachable.
+@OptIn(UnstableApi::class)
+private object MediaLoadPolicy : DefaultLoadErrorHandlingPolicy() {
+    override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long =
+        if (mediaRejected(httpStatus(loadErrorInfo.exception))) C.TIME_UNSET
+        else super.getRetryDelayMsFor(loadErrorInfo)
+}
+
+internal fun exoFailure(code: Int, status: Int?, adaptive: Boolean): Pair<Failure, String> {
+    val kind = when {
+        status != null -> sourceFailure(status, adaptive)
+        code == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED && adaptive -> Failure.MANIFEST_INVALID
+        code == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED -> Failure.UNSUPPORTED
+        code in 4000..5999 -> Failure.DECODER
+        code in 2000..2999 -> Failure.NETWORK
+        code in 3000..3999 && !adaptive -> Failure.DECODER
+        else -> Failure.UNSUPPORTED
+    }
+    // Parser and HTTP exception messages can contain a signed URL or response body.
+    val detail = when {
+        kind == Failure.MANIFEST_INVALID -> "Invalid playlist (3002). Reload the page and send the video again."
+        status == 415 -> "Expected media but received another format (415). Refresh the link."
+        status == 422 -> "Cannot use this playlist (422). Try a different source."
+        status != null -> "Media request failed (HTTP $status)"
+        code == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED -> "Unsupported playlist (3004). Try a different source."
+        code in 6000..6999 -> "Protected playback is unavailable"
+        kind == Failure.DECODER -> "ExoPlayer could not decode this video"
+        kind == Failure.NETWORK -> "Could not read the video. Check the address and connection."
+        else -> "Unsupported media ($code)"
+    }
+    return kind to detail
 }
 
 internal fun languageTag(language: String?): String =
@@ -95,7 +138,7 @@ internal class ExoEngine(
     private val factory = if (entry.local) FileDataSource.Factory()
         else OkHttpDataSource.Factory(mediaClient(relay)).setUserAgent("ATVRelay/1")
     private val player = ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
-        .setMediaSourceFactory(DefaultMediaSourceFactory(factory))
+        .setMediaSourceFactory(DefaultMediaSourceFactory(factory).setLoadErrorHandlingPolicy(MediaLoadPolicy))
         .setHandleAudioBecomingNoisy(true)
         .setAudioAttributes(AudioAttributes.DEFAULT, true)
         .build()
@@ -160,22 +203,7 @@ internal class ExoEngine(
     }
 
     override fun onPlayerError(error: PlaybackException) {
-        val response = generateSequence<Throwable>(error) { it.cause }
-            .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
-        val kind = when {
-            response != null -> sourceFailure(response.responseCode)
-            error.errorCode in 4000..5999 -> Failure.DECODER
-            error.errorCode in 2000..2999 -> Failure.NETWORK
-            error.errorCode in 3000..3999 && !entry.adaptive -> Failure.DECODER
-            else -> Failure.UNSUPPORTED
-        }
-        val detail = when {
-            response != null -> "Media request failed (HTTP ${response.responseCode})"
-            error.errorCode in 6000..6999 -> "Protected playback is unavailable"
-            kind == Failure.DECODER -> "ExoPlayer could not decode this video"
-            kind == Failure.NETWORK -> "Could not read the video. Check the address and connection."
-            else -> "Unsupported media (${error.errorCode})"
-        }
+        val (kind, detail) = exoFailure(error.errorCode, httpStatus(error), entry.adaptive)
         events.failed(kind, detail)
     }
 

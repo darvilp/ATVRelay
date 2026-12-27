@@ -1,5 +1,11 @@
 # ATVRelay build verification
 
+## Unreleased playlist handling
+
+The Media3 1.8.0 HLS parser classified synthetic HTML and a playlist with no usable tags as malformed manifests (3002). A local check passed simulated HTTP errors to both the default Media3 load policy and the TV’s policy. At the second load failure the default returned a one-second delay for 415, 422 and 503. The TV stopped for 415 and 422 and kept the delay for 503.
+
+Both apps built in debug and unsigned release configurations. All 63 tests passed, including phone response handling, late browser request details, TV route limits, the browser transfer test and the saved public 0.1.7-dev updater feed. Both debug APKs passed the package audit. The fixtures do not establish what a particular site returned to a physical device. End-to-end playback on a TV still needs testing.
+
 ## 0.1.7-dev
 
 Both apps use version code 8. The phone adds connection diagnostics. TV behavior is unchanged.

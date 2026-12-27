@@ -143,7 +143,10 @@ internal class BadSource(message: String) : IOException(message)
 
 // Only the manifest names resources. A TV cannot supply an origin or path.
 internal fun rewritePlaylist(text: String, base: HttpUrl, register: (HttpUrl, Boolean) -> String): String {
-    if (!text.trimStart().startsWith("#EXTM3U")) throw BadSource("This isn't an HLS playlist.")
+    // Some otherwise valid UTF-8 playlists include a byte order mark.
+    val playlistText = text.removePrefix("\uFEFF").trimStart()
+    if (playlistText.lineSequence().first().trimEnd() != "#EXTM3U")
+        throw BadSource("This isn't an HLS playlist.")
     var variant = false
     val uri = Regex("""(?<![\w-])URI="([^"]+)"""")
     fun child(raw: String, playlist: Boolean): String {
@@ -152,7 +155,7 @@ internal fun rewritePlaylist(text: String, base: HttpUrl, register: (HttpUrl, Bo
             ?: throw BadSource("Unsupported playlist resource.")
         return register(url, playlist || url.mediaKind() == "HLS")
     }
-    return text.lineSequence().joinToString("\n") { line ->
+    return playlistText.lineSequence().joinToString("\n") { line ->
         val value = line.trim()
         when {
             value.isEmpty() -> line
