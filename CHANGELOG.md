@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.1.7-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.7-dev)
 
 - Check a TV connection from **Choose TV → Connection diagnostics** on the phone. Compare the last failure with a fresh test of both ports, the secure handshake and the receiver. Share a redacted report without ADB or re-pairing.
 

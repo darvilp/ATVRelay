@@ -71,7 +71,7 @@ From Android Share, choose streaming for a seekable video or explicitly copy it 
 
 On Android 17, open **Settings → Apps → ATVRelay Phone → Permissions → Nearby devices** and choose **Allow** if access is denied. Return to ATVRelay and choose the TV. Browser access can work while Android blocks the phone app. Version 0.1.4-dev can report this as a Wi-Fi timeout. No reinstall is needed.
 
-**Phone connection check (unreleased)**. While the TV shows **Ready**, open **Choose TV → Connection diagnostics** or **Settings → Diagnostics** on the phone. Confirm the TV address and tap **Run check**. Do this before restarting the app so you can compare the last failure with the current network. Use **Share** to send the results and recent events, or **Clear** to discard them. The report omits IP addresses, Wi-Fi names, credentials and certificate fingerprints.
+Starting with 0.1.7-dev, open **Choose TV → Connection diagnostics** or **Settings → Diagnostics** on the phone while the TV shows **Ready**. Confirm the TV address and tap **Run check**. Do this before restarting the app so you can compare the last failure with the current network. Use **Share** to send the results and recent events, or **Clear** to discard them. The report omits IP addresses, Wi-Fi names, credentials and certificate fingerprints.
 
 The check shows LAN permission, the default network, whether the TV address is on a local subnet and whether discovery saw it. It tests the browser port (8844) with a TCP connection and the pairing port (8845) with TCP, TLS and a public receiver info request. It checks the saved identity for that address when available. It never sends a pairing request or tests a login. If both ports fail, compare with another device before changing the pairing.
 

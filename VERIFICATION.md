@@ -1,6 +1,10 @@
 # ATVRelay build verification
 
-## Unreleased phone connection diagnostics
+## 0.1.7-dev
+
+Both apps use version code 8. The phone adds connection diagnostics. TV behavior is unchanged.
+
+### Phone connection diagnostics
 
 Both apps built in debug and unsigned release configurations and both debug APKs passed the package audit. All 57 tests passed. These included a direct check of the TV receiver’s public info response over HTTPS before pairing, the Chromium guest flow and the updater against the saved 0.1.6-dev release feed.
 
