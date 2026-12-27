@@ -14,6 +14,35 @@ class ReceiverTest {
     private fun body()=obj("title" to "Example","text" to "hello","kind" to "text","action" to "send","operationId" to uuid())
     private fun problem(status:Int,run:()->Unit) { assertEquals(status,(runCatching { run() }.exceptionOrNull() as? Problem)?.status) }
 
+    @Test fun embeddedPagesAreTrustedTransientAndIdempotent() {
+        val phone = Client("paired", "Phone", true, 0)
+        val inbox = Inbox(folder.root)
+        val watch = "https://watch.example.test/show?private=fixture"
+        val item = obj("kind" to "page", "action" to "queue", "player" to "auto",
+            "route" to "embedded", "page" to watch, "operationId" to uuid())
+        problem(403) { inbox.submit(guest, item, "", noDispatch) }
+        problem(400) { inbox.submit(phone, item.put("page","https://localhost/video"), "", noDispatch) }
+        item.put("page",watch)
+        var count = 0
+        repeat(2) {
+            val receipt = inbox.submit(phone,item,"") { _, data ->
+                count++
+                assertEquals(watch, data.getString("page"))
+                assertFalse(data.has("url"))
+            }
+            assertFalse(receipt.data.toString().contains("private"))
+        }
+        assertEquals(1,count)
+        val automatic = item.put("route","auto").put("kind","url")
+            .put("url","https://cdn.example.test/master.m3u8").put("operationId",uuid())
+        problem(403) { inbox.submit(guest,automatic,"",noDispatch) }
+        inbox.submit(phone,automatic,"") { _, data -> assertEquals(watch,data.getString("page")) }
+        assertFalse(folder.root.walk().filter { it.isFile }.any { it.readText().contains("private") })
+        assertThrows(IllegalArgumentException::class.java) {
+            inbox.submit(phone,automatic.put("route","direct").put("operationId",uuid()),"",noDispatch)
+        }
+    }
+
     @Test fun durableOperationsAreScopedToTheirClient() {
         val data=body()
         val path=folder.root

@@ -29,9 +29,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal fun routeName(route: String) = when(route) {
-    "phone" -> "Through phone"
+internal fun routeName(route: String, cached: Boolean = false) = when(route) {
+    "phone" -> if (cached) "Cached on phone" else "Through phone"
     "local" -> "Saved on TV"
+    "embedded" -> "Embedded player"
     else -> "Direct"
 }
 
@@ -40,7 +41,7 @@ private fun ActiveTitle(m: PhoneModel) {
     val s = m.state
     val engine = s.optString("player")
     val quality = s.rows("tracks").firstOrNull { it.optString("type")=="quality" && it.optBoolean("selected") }
-    val detail = listOfNotNull(players[engine] ?: engine, routeName(s.optString("route")),
+    val detail = listOfNotNull(players[engine] ?: engine.takeUnless { it == "embedded" }, routeName(s.optString("route"), s.optBoolean("cached")),
         quality?.optString("label")).filter(String::isNotBlank)
     Heading(s.optString("title").take(100),24)
     Hint(detail.joinToString(" · "))
@@ -94,7 +95,9 @@ internal fun RemoteScreen(m: PhoneModel) {
             Dpad(m::navigate)
             return@Column
         }
-        var showPad by remember(m.peer?.pin) { mutableStateOf(id.isEmpty()) }
+        val embedded = s.optString("player") == "embedded"
+        val canControl = s.optBoolean("canControl", !embedded)
+        var showPad by remember(m.peer?.pin, id) { mutableStateOf(id.isEmpty()) }
         if (id.isEmpty()) Heading("Remote")
         else if (supported) SingleChoiceSegmentedButtonRow(full) {
             listOf("Playback", "D-pad").forEachIndexed { index, title ->
@@ -102,14 +105,36 @@ internal fun RemoteScreen(m: PhoneModel) {
                     shape = SegmentedButtonDefaults.itemShape(index, 2)) { Text(title) }
             }
         }
+        if (embedded && supported && showPad) {
+            Hint("Move the pointer with the arrows. OK taps. Back leaves the player view or exits the page.")
+            PageViewButton(m)
+        }
         if (id.isEmpty() || supported && showPad) {
             if (supported) Dpad(m::navigate)
             else Hint("Update ATVRelay on the TV to use the D-pad.")
             Action("Up next · ${m.queue.size}", full) { m.tab=Tab.Queue }
             return@Column
         }
-        Hint(if(m.busy) "Now playing" else "Resume",color=Mint)
+        Hint(when {
+            !m.busy -> "Resume"
+            embedded && !canControl -> "Site controls"
+            !canControl -> "Playback needs attention"
+            s.optBoolean("playing") -> "Now playing"
+            else -> "Playback"
+        },color=Mint)
         ActiveTitle(m)
+        val canChoose = s.optBoolean("sourcePhone") &&
+            (s.optBoolean("supportsDirect") || s.optBoolean("supportsRelay") && RelayService.owns(id))
+        if (canChoose) Action("Try another player",full,primary=!canControl && !embedded) { m.sheet=Sheet.Methods }
+        if (embedded) {
+            PageViewButton(m)
+            if (!canControl) {
+                Hint(if (s.optBoolean("looking")) "Looking for the site’s video. Some players need a tap to start."
+                    else "Use the D-pad to start playback or choose a video. Media controls appear when the site provides them.")
+                Action("Use D-pad",full,primary=true) { showPad=true }
+                if (m.queue.isNotEmpty()) Action("Skip to next",full) { m.control("next",id=id) }
+            }
+        }
         val seekable = s.optBoolean("seekable")
         val duration=s.optLong("duration").coerceAtLeast(0)
         val pos=s.optLong("position").coerceAtLeast(0)
@@ -121,7 +146,10 @@ internal fun RemoteScreen(m: PhoneModel) {
                 Action("Resume",Modifier.weight(1f),primary=true){m.control("play")}
                 Action("Start over",Modifier.weight(1f)){m.control("restart")}
             }
-        } else key(id) {
+        } else if (!canControl && !embedded) {
+            Action("Retry",full) { m.control("retry",id=id) }
+            if (m.queue.isNotEmpty()) Action("Skip to next",full) { m.control("next",id=id) }
+        } else if (canControl) key(id,s.optString("player")) {
             var drag by remember { mutableStateOf<Float?>(null) }
             if (duration>0) {
                 Column {
@@ -156,11 +184,16 @@ internal fun RemoteScreen(m: PhoneModel) {
                     modifier=full.semantics { contentDescription="Volume" },
                     onValueChangeFinished={ volumeDrag?.let { m.control("volume",it.toInt(),id) };volumeDrag=null })
             } else Hint("Use TV remote for volume")
-            Row(full,horizontalArrangement=stack) {
+            if (embedded) {
+                val muted = s.optBoolean("muted")
+                Action(if (muted) "Unmute site" else "Mute site",full) { m.control("mute",!muted,id) }
+                Speed(m,id)
+                Hint("Use the D-pad for the site’s own audio, captions and quality settings.")
+            } else Row(full,horizontalArrangement=stack) {
                 Action("Audio & CC",Modifier.weight(1f)) {m.sheet=Sheet.Tracks}
                 Action("Options",Modifier.weight(1f)) {m.sheet=Sheet.Options}
             }
-            if(s.optString("message").isNotBlank() && !s.optBoolean("playing"))
+            if(!embedded && s.optString("message").isNotBlank() && !s.optBoolean("playing"))
                 Action("Retry",full) { m.control("retry") }
         }
         Row(full,horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=Alignment.CenterVertically) {
@@ -168,6 +201,62 @@ internal fun RemoteScreen(m: PhoneModel) {
             if (m.busy) TextButton({m.control("stop")}) {Text("Stop",color=Rose)}
         }
     }
+}
+
+@Composable
+private fun PageViewButton(m: PhoneModel) {
+    val close = m.state.optBoolean("looking") || m.state.optBoolean("focused")
+    Action(if (close) "Show full page" else "Focus player", full) {
+        m.control("focus", if (close) "page" else "player")
+    }
+}
+
+@Composable
+private fun Speed(m: PhoneModel, id: String) {
+    MenuChoice("Speed",m.state.optDouble("speed",1.0).toString(),
+        listOf("0.5","0.75","1.0","1.25","1.5","1.75","2.0").associateWith { "$it×" }) {
+        m.control("speed",it,id)
+    }
+}
+
+internal fun playbackChoices(direct: Boolean, relay: Boolean, page: Boolean, mpv: Boolean) = buildMap {
+    if (direct) {
+        put("auto","Automatic")
+        put("direct/exo","Direct · ExoPlayer")
+        if (mpv) put("direct/mpv","Direct · mpv")
+    }
+    if (relay) {
+        put("phone/exo","Through phone · ExoPlayer")
+        if (mpv) put("phone/mpv","Through phone · mpv")
+    }
+    if (page) put("embedded","Embedded player")
+}
+
+@Composable
+internal fun MethodPicker(m: PhoneModel) {
+    val s = m.state
+    val id = remember { m.current }
+    if (!m.connected || id != m.current || !s.optBoolean("sourcePhone")) {
+        Hint("Playback changed. Close this menu and check the remote.")
+        return
+    }
+    val relay = s.optBoolean("supportsRelay") && RelayService.owns(id)
+    val page = s.optBoolean("supportsEmbedded")
+    val route = s.optString("route")
+    val current = if (route == "embedded") route else route + "/" + s.optString("player")
+    val choices = playbackChoices(s.optBoolean("supportsDirect"),relay,page,s.optBoolean("supportsMpv"))
+    Hint("Switch this video only. The queue and your defaults stay the same.")
+    if ("auto" in choices) Hint(listOfNotNull("Direct", "through phone".takeIf { relay },
+        "embedded player".takeIf { page }).joinToString(" → ", prefix = "Automatic uses "))
+    choices.forEach { (key,label) ->
+        Action(if (current == key) "$label · Retry" else label, full) {
+            if (key.startsWith("phone/") || key == "auto" && relay) RelayService.approve(id)
+            m.control("method",key,id)
+            m.sheet = null
+        }
+    }
+    if (page) Hint("Embedded opens the original page on TV. Playback may start from the beginning.")
+    if (!s.optBoolean("supportsMpv")) Hint("Adaptive video and external subtitles require ExoPlayer for native playback.")
 }
 
 @Composable
@@ -189,9 +278,11 @@ internal fun Tracks(m: PhoneModel, sheet: Sheet) {
         }
     }
     if(sheet==Sheet.Options) {
-        MenuChoice("Speed",s.optDouble("speed",1.0).toString(),
-            listOf("0.5","0.75","1.0","1.25","1.5","1.75","2.0").associateWith { "$it×" }) {
-            m.control("speed",it,id)
+        Speed(m,id)
+        if (s.optBoolean("sourcePhone") && (s.optBoolean("supportsDirect") ||
+                s.optBoolean("supportsRelay") && RelayService.owns(id))) {
+            Action("Try another player", full) { m.sheet=Sheet.Methods }
+            return
         }
         MenuChoice("Player",s.optString("player"), players) { m.control("player",it,id) }
         val options = buildMap {

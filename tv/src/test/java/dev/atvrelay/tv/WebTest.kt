@@ -29,11 +29,15 @@ class WebTest {
         var siteOpens=0
         override fun openSite(url:okhttp3.HttpUrl) { siteOpens++ }
         var plays=0
+        var methods=0
         var installs=0
         val navigation=mutableListOf<DpadKey>()
         override fun navigate(key:DpadKey) { navigation.add(key) }
         override fun snapshot()=JSONObject(state.toString())
-        override fun control(command:JSONObject) { state.put("playing",command.getString("command")=="play") }
+        override fun control(command:JSONObject) {
+            if (command.getString("command")=="method") methods++
+            state.put("playing",command.getString("command")=="play")
+        }
         override fun dispatch(e:Entry,item:JSONObject) {
             if(e.action=="play") {
                 plays++
@@ -93,7 +97,8 @@ class WebTest {
                 assertEquals(1,host.approvals)
                 assertEquals(1,host.siteOpens)
                 assertEquals(DpadKey.entries.toList(),host.navigation)
-                assertEquals(1,host.plays)
+                assertEquals(2,host.plays)
+                assertEquals(1,host.methods)
                 assertEquals(1,host.installs)
                 val saved=host.inbox.entries.values.filter { it.visible }
                 assertEquals(2,saved.count { it.kind=="text" })

@@ -101,6 +101,7 @@ private object MediaLoadPolicy : DefaultLoadErrorHandlingPolicy() {
 
 internal fun exoFailure(code: Int, status: Int?, adaptive: Boolean): Pair<Failure, String> {
     val kind = when {
+        code in 6000..6999 -> Failure.PROTECTED
         status != null -> sourceFailure(status, adaptive)
         code == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED && adaptive -> Failure.MANIFEST_INVALID
         code == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED -> Failure.UNSUPPORTED

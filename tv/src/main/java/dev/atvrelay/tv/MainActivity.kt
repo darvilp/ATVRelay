@@ -220,6 +220,8 @@ internal class Tv(val activity:MainActivity) : Receiver {
                             when {
                                 current.optString("current")!=e.id -> inbox.update(e,"stopped","Playback changed")
                                 current.optBoolean("outputActive") -> inbox.update(e,"playing")
+                                current.optString("player")=="embedded" && !current.optBoolean("canControl") ->
+                                    inbox.update(e,"opened","Opened embedded player. Use Remote on your phone.")
                                 current.optString("player")=="external" -> inbox.update(e,"opened","Sent to external player")
                                 current.optString("player").isEmpty() && current.optString("message").isNotBlank() ->
                                     if (e.data.optString("message")!=current.optString("message"))

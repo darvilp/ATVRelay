@@ -238,7 +238,11 @@ function render(){
   }
   if(page!=='remote')return;
   set('title',state.title||'Nothing playing'); set('playerMessage',state.message||'');
-  set('details',state.current?[state.player,state.route].filter(Boolean).join(' · '):'');
+  const embedded=state.player==='embedded';
+  set('details',embedded?'Embedded player':state.current?[state.player,state.route].filter(Boolean).join(' · '):'');
+  if(embedded && !state.canControl)set('playerMessage','Use the TV remote or the paired phone D-pad.');
+  $('toggle').disabled=embedded && !state.canControl;
+  $('forward').disabled=$('rewind').disabled=!state.seekable;
   show('transport',!!state.current); set('toggle',state.playing?'Pause':'Play');
   if(!state.current)return;
   for(const id of ['seek','volume'])if(document.activeElement!==$(id)){
@@ -250,7 +254,7 @@ function render(){
   $('seek').disabled=!state.seekable;show('sound',state.volume>=0);
   set('volumeLabel',state.volumeTarget||'Volume');
   set('elapsed',time(state.position));set('length',state.live?'Live':time(state.duration));
-  const key=JSON.stringify([state.current,state.tracks,state.speed,state.player,state.live]);
+  const key=JSON.stringify([state.current,state.tracks,state.speed,state.player,state.live,state.canControl]);
   if(optionsKey===key)return;
   optionsKey=key;
   const box=$('options');box.replaceChildren();
@@ -263,8 +267,8 @@ function render(){
     const l=node('label',label+' ');l.append(control);box.append(l);
   }
   for(const type of ['quality','audio','captions'])select(type,'track',(state.tracks||[]).filter(t=>t.type===type));
-  select('Speed','speed',[.5,.75,1,1.25,1.5,2].map(n=>({id:n,label:n+'×',selected:n===state.speed})));
-  select('Player','player',['exo','mpv'].map(n=>({id:n,label:n==='exo'?'ExoPlayer':'mpv',selected:n===state.player})));
+  if(!embedded || state.canControl)select('Speed','speed',[.5,.75,1,1.25,1.5,2].map(n=>({id:n,label:n+'×',selected:n===state.speed})));
+  if(!embedded)select('Player','player',['exo','mpv'].map(n=>({id:n,label:n==='exo'?'ExoPlayer':'mpv',selected:n===state.player})));
   if(state.live)box.append(button('Go live',()=>command('live',null,id)));
 }
 document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>command(b.dataset.act));

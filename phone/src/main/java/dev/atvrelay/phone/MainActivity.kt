@@ -245,7 +245,7 @@ private fun Sender(m: PhoneModel, b: Browser) {
                             IconAction("Dismiss retry",Icons.Default.Close) { m.retry=null }
                         }
                     }
-                    val size = m.file?.length ?: 0
+                    val size = m.cacheSize.takeIf { it > 0 } ?: m.file?.length ?: 0
                     if (m.uploading && size > 0) LinearProgressIndicator(
                         progress = { (m.transferred / size.toFloat()).coerceIn(0f,1f) }, modifier=Modifier.fillMaxWidth())
                 }
@@ -257,9 +257,10 @@ private fun Sender(m: PhoneModel, b: Browser) {
                     verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(m.state.optString("title"), fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
-                        Hint("${routeName(m.state.optString("route"))} · ${m.queue.size} in queue")
+                        Hint("${routeName(m.state.optString("route"), m.state.optBoolean("cached"))} · ${m.queue.size} in queue")
                     }
-                    if (m.state.optString("player") == "site") Text("D-pad", color=Mint)
+                    if (m.state.optString("player") == "site" || m.state.optString("player") == "embedded" &&
+                        !m.state.optBoolean("canControl")) Text("D-pad", color=Mint)
                     else PausePlay(m)
                 }
             }
@@ -295,6 +296,7 @@ private fun Sender(m: PhoneModel, b: Browser) {
                                 Sheet.Videos -> "Videos on this page"
                                 Sheet.Tracks -> "Audio & CC"
                                 Sheet.Options -> "Playback options"
+                                Sheet.Methods -> "Try another player"
                                 Sheet.Favorite -> if(b.edit==null) "Add favorite" else "Edit favorite"
                             },22)
                         }
@@ -306,6 +308,7 @@ private fun Sender(m: PhoneModel, b: Browser) {
                         Sheet.Settings -> Settings(m,b)
                         Sheet.Videos -> VideoSheet(m,b)
                         Sheet.Tracks,Sheet.Options -> Tracks(m,sheet)
+                        Sheet.Methods -> MethodPicker(m)
                         Sheet.Favorite -> FavoriteSheet(b)
                     }
                 }

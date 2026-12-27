@@ -253,7 +253,17 @@ internal fun Settings(m: PhoneModel, b: Browser) {
         m.defaultRoute=it
         m.prefs.edit().putString("route",it).apply()
     }
-    Hint("Automatic prefers a direct TV connection. Through phone needs this phone to stay reachable and may use mobile data.")
+    Hint("Automatic tries the TV first. Through phone needs this phone to stay reachable and may use mobile data.")
+    Row(full.toggleable(m.automaticPage, role = Role.Switch, onValueChange = {
+        m.automaticPage = it
+        m.prefs.edit().putBoolean("automaticPage",it).apply()
+    }), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text("Allow embedded player in Automatic")
+            Hint("Share the original page URL with your paired TV so it can open the site if native playback fails. No phone cookies are sent to the TV.")
+        }
+        Switch(checked = m.automaticPage, onCheckedChange = null)
+    }
     Action("Stop phone streaming",full) { RelayService.stopAll(activity);m.alert("Phone streaming stopped.") }
     HorizontalDivider(color=Border)
     Row(full.toggleable(b.rememberPages, role = Role.Switch, onValueChange = b::rememberVisits),
@@ -285,7 +295,7 @@ private fun PlaybackActions(m: PhoneModel, source: Choice? = null, file: ChosenF
     val activity = requireNotNull(LocalActivity.current)
     val alerts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     fun requestStopControl() {
-        if ((file != null || source?.route in setOf("phone","ask") ||
+        if ((file != null || source?.route in setOf("phone","ask","cache") ||
             (source?.route == "auto" && source.video.page.isNotBlank())) &&
             android.os.Build.VERSION.SDK_INT >= 33 &&
             activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
@@ -312,7 +322,30 @@ private fun PlaybackActions(m: PhoneModel, source: Choice? = null, file: ChosenF
 }
 
 @Composable
-private fun Options(choice: Choice, change: (Choice)->Unit) {
+private fun Options(m: PhoneModel, choice: Choice, change: (Choice)->Unit) {
+    val supportsPage = m.connected && m.state.optBoolean("embeddedPlayer")
+    val page = choice.watchPage()
+    val methods = buildMap {
+        putAll(routes)
+        if (supportsPage && page != null) put("embedded", "Embedded player")
+        if (canCacheVideo(choice.video)) put("cache", "Cache on phone first")
+    }
+    MenuChoice("Playback route", choice.route, methods) {
+        val player = if (it == "embedded" || it in setOf("phone","cache") && choice.player == "external") "auto"
+            else choice.player
+        change(choice.copy(route=it,player=player))
+    }
+    if (choice.route == "embedded") {
+        Hint("Open ${page?.host.orEmpty()} on TV and focus its player. Use the site's own quality and subtitle controls. Sends the page URL without phone cookies.")
+        return
+    }
+    if (choice.route == "cache")
+        Hint("Download this MP4 before playing it through the phone. Keep this app open while it downloads. Uses up to 512 MiB of temporary storage and may use mobile data.")
+    val available = if (choice.route in setOf("phone","cache")) players - "external" else players
+    MenuChoice("Player",choice.player,available + ("ask" to "Ask on TV")) { change(choice.copy(player=it)) }
+    if (choice.pageForTv(supportsPage, m.automaticPage) != null)
+        Hint("Direct → through phone → embedded player. Shares the page URL with this TV, without phone cookies.")
+
     var expanded by remember { mutableStateOf(false) }
     Row(full.clickable { expanded=!expanded }.padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
         Text("Quality & tracks", Modifier.weight(1f))
@@ -332,8 +365,6 @@ private fun Options(choice: Choice, change: (Choice)->Unit) {
         OutlinedTextField(choice.subtitle, { change(choice.copy(subtitle=it)) },full,label={Text("Public subtitle URL")},singleLine=true)
         Hint("Use language codes for embedded tracks, or add a public HTTPS subtitle link.")
     }
-    MenuChoice("Playback route",choice.route,routes) { change(choice.copy(route=it)) }
-    MenuChoice("Player",choice.player,players + ("ask" to "Ask on TV")) { change(choice.copy(player=it)) }
     if(choice.video.kind=="DASH") Hint("Live DASH requires Direct. Through phone supports clear, static presentations.")
 }
 
@@ -348,6 +379,12 @@ private fun SiteAction(m: PhoneModel, b: Browser, source: Video?) {
     if (!m.state.optBoolean("sitePlayer")) {
         Hint("Update ATVRelay on the TV to play the original page.")
         return
+    }
+    if (source == null && m.state.optBoolean("embeddedPlayer")) {
+        val item = Video(page.toString(), page.host, "Page", page.toString())
+        Heading("Embedded player", 18)
+        Hint("Let ${page.host} play on the TV. Use the phone remote for controls or the D-pad.")
+        PlaybackActions(m, Choice(item, "auto", "embedded"))
     }
     Action("Play page on TV", full, enabled = m.able) {
         if (page == b.watchPage && b.visible) m.control("site", page.toString(), id = "")
@@ -399,10 +436,18 @@ internal fun VideoSheet(m: PhoneModel,b: Browser) {
             }
         }
     }
-    Options(selected) { m.choice=it }
+    Options(m,selected) { m.choice=it }
     PlaybackActions(m,selected)
     SiteAction(m,b,selected.video)
-    if (m.uploading) LinearProgressIndicator(modifier=full)
+    if (m.uploading) {
+        if (m.preparingCache) {
+            Hint(m.progressLabel)
+            Action("Cancel download",full) { m.cancel() }
+        }
+        if (m.cacheSize > 0) LinearProgressIndicator(
+            progress = { (m.transferred / m.cacheSize.coerceAtLeast(1).toFloat()).coerceIn(0f,1f) }, modifier = full)
+        else LinearProgressIndicator(modifier=full)
+    }
 }
 
 @Composable
@@ -451,7 +496,7 @@ internal fun SendScreen(m: PhoneModel, b: Browser) {
                         mutableStateOf(m.choose(Video(raw,url.pathSegments.last().ifBlank { url.host }, media ?: "Video")))
                     }
                     PlaybackActions(m,choice)
-                    Options(choice) { choice=it }
+                    Options(m,choice) { choice=it }
                 }
             }
             if(raw.isNotBlank()) {

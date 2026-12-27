@@ -1,6 +1,7 @@
 package dev.atvrelay.tv
 
 import dev.atvrelay.protocol.safeGet
+import dev.atvrelay.protocol.sitePage
 import kotlinx.coroutines.*
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
@@ -84,8 +85,17 @@ internal class Inbox(val root:File) {
         val action=body.getString("action")
         val url=body.optString("url")
         val address=url.toHttpUrlOrNull()
+        val route=body.optString("route","auto")
+        val page=if (body.has("page")) {
+            if (!client.trusted || action !in plays || kind !in setOf("page","url"))
+                fail(403,"Pair a phone to open a page")
+            require(route=="auto" && kind=="url" || route=="embedded" && kind=="page")
+            sitePage(body.opt("page") as? String ?: "") ?: fail(400,"Choose a public HTTPS page.")
+        } else null
+        require(route in setOf("auto","direct","phone","ask") || route=="embedded" && page!=null)
         val downloadName=address?.pathSegments?.lastOrNull()?.substringAfterLast('/')?.titleText().orEmpty()
-        val title=if (kind=="url" && action in setOf("install","download") && downloadName.isNotEmpty()) downloadName
+        val title=if (kind=="page") requireNotNull(page).host
+            else if (kind=="url" && action in setOf("install","download") && downloadName.isNotEmpty()) downloadName
             else body.optString("title").titleText().ifEmpty { address?.host ?: "Received item" }
         val mime=body.optString("mime").take(128).takeIf { Regex("[A-Za-z0-9.+_-]+/[A-Za-z0-9.+_-]+").matches(it) }.orEmpty()
         val apk=title.endsWith(".apk",true)
@@ -102,6 +112,8 @@ internal class Inbox(val root:File) {
                 require(address!=null && address.username.isEmpty() && address.password.isEmpty())
                 if (!address.isHttps && action !in listOf("send","open")) fail(400,"Use a public HTTPS link")
             }
+            "page" -> require(url.isEmpty() && !body.has("relay") && !body.has("subtitle") &&
+                body.optString("player")=="auto")
             "stream" -> require(action in plays && body.has("relay") && client.trusted)
             else -> fail(400,"Unsupported item")
         }
@@ -146,6 +158,7 @@ internal class Inbox(val root:File) {
                     val item=obj("id" to id,"kind" to kind,"title" to title,"mime" to mime,"action" to action)
                     for (k in listOf("url","relay","player","route","subtitle","quality","audio","captions","ifIdle"))
                         if (body.has(k)) item.put(k,body.get(k))
+                    if (page!=null) item.put("page",page.toString())
                     dispatch(e,item)
                 }
                 else -> {

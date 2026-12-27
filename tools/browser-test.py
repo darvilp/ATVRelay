@@ -1,6 +1,8 @@
 """Run by WebTest with ATV_BROWSER_TEST=1. Only touches the loopback fixture."""
 import os, sys, ssl, base64, hashlib, json, http.client
 from pathlib import Path
+sys.dont_write_bytecode = True
+from embedded_test import check_embedded
 from playwright.sync_api import sync_playwright, expect
 from cryptography import x509
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
@@ -44,7 +46,7 @@ assert grant['code']==code and grant['token']
 assert native('poll',poll)['token']==native('pair',request)['token']==grant['token']
 state=native('state',token=grant['token'])
 assert 'queue' in state and state['dpad'] and not state['current']
-assert state['sitePlayer']
+assert state['sitePlayer'] and state['embeddedPlayer'] and not state['sourcePhone']
 site={'command':'site','operationId':'page-open-test','value':'https://video.example/watch?episode=2'}
 for invalid in ('file:///private','http://video.example/','https://192.168.1.1/','https://user:secret@video.example/'):
     native('control',dict(site,value=invalid),grant['token'],status=400)
@@ -62,13 +64,11 @@ native('control',dict(cmd,value='ok'),grant['token'],status=409)
 for invalid in ('home','power',23,None):
     native('control',button_command(invalid),grant['token'],status=400)
 native('control',cmd,status=401)
-native('access',{'command':'forget'},grant['token'])
-native('state',token=grant['token'],status=401)
-native('poll',poll,status=403)
-http=http.client.HTTPConnection('127.0.0.1',8844,timeout=12)
-http.request('POST','/v1/visits','{}',{'Origin':'https://example.invalid','X-ATVRelay':'1','Content-Type':'application/json'})
-assert http.getresponse().status==403
-http.close()
+
+guest_http=http.client.HTTPConnection('127.0.0.1',8844,timeout=12)
+guest_http.request('POST','/v1/visits','{}',{'Origin':'https://example.invalid','X-ATVRelay':'1','Content-Type':'application/json'})
+assert guest_http.getresponse().status==403
+guest_http.close()
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('ATV_CHROMIUM', '/usr/bin/chromium'), args=['--no-sandbox','--disable-background-networking'])
     page=browser.new_page(viewport={'width':412,'height':840})
@@ -87,7 +87,10 @@ with sync_playwright() as pw:
             body:JSON.stringify({operationId:'guest-button',command:'dpad',value:'ok'})});
         const site = await fetch('/v1/control',{headers,method:'POST',
             body:JSON.stringify({operationId:'guest-site',command:'site',value:'https://video.example/'})});
-        return !state.dpad && result.status===403 && !state.sitePlayer && site.status===403;
+        const embed = await fetch('/v1/items',{headers,method:'POST',
+            body:JSON.stringify({operationId:'guest-page',kind:'page',page:'https://video.example/',action:'play',route:'embedded',player:'auto'})});
+        return !state.dpad && result.status===403 && !state.sitePlayer && site.status===403 &&
+            !state.embeddedPlayer && embed.status===403;
     }''')
     if os.environ.get('ATV_CAPTURE_DIR'):
         folder=Path(os.environ['ATV_CAPTURE_DIR'])
@@ -152,4 +155,24 @@ with sync_playwright() as pw:
     expect(page.locator('#filename')).to_be_empty()
     expect(page.locator('#login')).to_be_visible()
     assert not errors,errors
+    # The browser started an ordinary video. Pairing alone doesn't make a
+    # different client its source phone.
+    prior = native('state',token=grant['token'])
+    switch = {'id':prior['current'],'operationId':'method-test','command':'method','value':'embedded'}
+    assert prior['current'] and not prior['sourcePhone']
+    native('control',switch,grant['token'],status=403)
+    item = {'kind':'url','action':'play','operationId':'automatic-test','player':'auto','route':'auto',
+            'url':'https://cdn.example/master.m3u8','page':'https://watch.example/episode?private=fixture'}
+    receipt = native('items',item,grant['token'])
+    assert native('items',item,grant['token'])['id']==receipt['id']
+    switch['id']=receipt['id']
+    after = native('control',switch,grant['token'])
+    assert after['sourcePhone'] and after['current']==receipt['id']
+    assert 'private=fixture' not in json.dumps([receipt,after])
+    native('control',switch,grant['token'])
+    native('control',dict(switch,value='direct/exo'),grant['token'],status=409)
+    check_embedded(browser)
     browser.close()
+native('access',{'command':'forget'},grant['token'])
+native('state',token=grant['token'],status=401)
+native('poll',poll,status=403)

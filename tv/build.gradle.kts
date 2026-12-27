@@ -26,6 +26,7 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 dependencies {
     implementation(project(":protocol"))
     implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.webkit:webkit:1.13.0")
     implementation(platform("androidx.compose:compose-bom:2025.06.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
@@ -42,5 +43,5 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     inputs.property("browserIntegration", providers.environmentVariable("ATV_BROWSER_TEST").orElse("0"))
-    inputs.files("src/main/assets", "../tools/browser-test.py")
+    inputs.files("src/main/assets", "../tools/browser-test.py", "../tools/embedded_test.py")
 }

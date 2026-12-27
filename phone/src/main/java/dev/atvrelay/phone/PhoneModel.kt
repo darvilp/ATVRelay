@@ -25,7 +25,7 @@ import org.json.JSONObject
 import javax.net.ssl.SSLException
 
 internal enum class Tab { Browse, Send, Remote, Queue }
-internal enum class Sheet { Devices, Settings, Videos, Tracks, Options, Favorite }
+internal enum class Sheet { Devices, Settings, Videos, Tracks, Options, Methods, Favorite }
 internal val routes = linkedMapOf("auto" to "Automatic", "ask" to "Ask before relay", "direct" to "Direct only", "phone" to "Through phone only")
 internal val players = linkedMapOf("auto" to "Automatic", "exo" to "ExoPlayer", "mpv" to "mpv", "external" to "External player")
 internal data class Choice(val video: Video, val player: String, val route: String,
@@ -35,6 +35,14 @@ internal data class Choice(val video: Video, val player: String, val route: Stri
 // Keep their playback choices but use the current request for that page and URL.
 internal fun Choice.refreshed(sources: List<Video>): Choice? =
     sources.firstOrNull { it.url == video.url && it.page == video.page }?.let { copy(video = it) }
+
+internal fun Choice.watchPage() = dev.atvrelay.protocol.sitePage(video.page)?.takeIf {
+    it.mediaKind() == null && (video.page != video.url || video.kind == "Page")
+}
+
+internal fun Choice.pageForTv(supported: Boolean, automatic: Boolean) = watchPage()?.takeIf {
+    supported && (route == "embedded" || automatic && route == "auto" && player == "auto")
+}
 
 internal data class Submission(val peer: Peer, val body: JSONObject, val upload: ChosenFile?,
     val ticket: RelayTicket?, var id: String = "")
@@ -80,6 +88,9 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
     var transferred by mutableLongStateOf(0)
     var receipt by mutableStateOf<JSONObject?>(null)
     var retry by mutableStateOf<Submission?>(null)
+    var automaticPage by mutableStateOf(prefs.getBoolean("automaticPage", true))
+    var cacheSize by mutableLongStateOf(0L)
+    var preparingCache by mutableStateOf(false)
     var defaultRoute by mutableStateOf(prefs.getString("route", "auto") ?: "auto")
     var undo by mutableStateOf("")
     var progressLabel by mutableStateOf("")
@@ -104,6 +115,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
     private var stateVersion = 0L
 
     init {
+        viewModelScope.launch(Dispatchers.IO) { runCatching { PhoneCache.prepare(app.cacheDir) } }
         viewModelScope.launch {
             val saved = runCatching { withContext(Dispatchers.IO) { storage.read() } }
             saved.onFailure { alert("Could not restore saved TVs. Pair again.") }
@@ -117,6 +129,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
     fun alert(s: String) { notice = s; messageId++ }
     fun visible(active: Boolean) {
         foreground = active
+        if (!active && preparingCache) cancel()
         if (active) {
             lanAvailable = app.canUseLan()
             if (!lanAvailable) {
@@ -426,6 +439,21 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
         if (uploading) return
         val playback = action in listOf("play", "queue", "next")
         val source = choice?.video
+        val page = if (playback) choice?.pageForTv(state.optBoolean("embeddedPlayer"), automaticPage) else null
+        if (playback && choice?.route == "embedded") {
+            if (page == null) { alert("Choose an HTTPS page and a TV that supports Embedded player."); return }
+            // A deliberate site launch needs no captured media URL, grant or header hints.
+            val item = json("operationId" to operation(), "action" to action, "kind" to "page",
+                "title" to page.host, "route" to "embedded", "player" to "auto",
+                "page" to page.toString(), "ifIdle" to onlyIdle)
+            begin(tv) { Submission(tv, item, null, null) }
+            return
+        }
+        val cache = playback && choice?.route == "cache"
+        if (cache && (source == null || !canCacheVideo(source) || choice?.player == "external")) {
+            alert("Choose an HTTPS MP4 and a built-in player to cache on this phone.")
+            return
+        }
         val linkText = source?.url ?: input.trim()
         val link = linkText.toHttpUrlOrNull()?.takeIf { it.username.isEmpty() && it.password.isEmpty() &&
             linkText.none { c -> c.isWhitespace() } }
@@ -447,7 +475,8 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
         if (playback && local != null && state.optString("playerDefault") == "external") body.put("player","auto")
         if (playback && choice != null) {
             if (choice.player != state.optString("playerDefault")) body.put("player", choice.player)
-            body.put("route", choice.route)
+            body.put("route", if (cache) "phone" else choice.route)
+            if (page != null) body.put("page", page.toString())
             listOf("subtitle" to choice.subtitle.trim(), "quality" to choice.quality,
                 "audio" to choice.audio.trim(), "captions" to choice.captions.trim()).forEach { (k,v) ->
                 if (v.isNotEmpty()) body.put(k,v)
@@ -465,11 +494,28 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
             val route = body.optString("route")
             val relay = if (playback && route != "direct" && choice?.player != "external" &&
                 (local != null || source != null && (source.page.isNotEmpty() || route == "phone"))) {
-                try { RelayService.open(app, tv, local, source?.copy(subtitle = choice?.subtitle.orEmpty()), route == "ask") }
+                try {
+                    val progress: ((Long, Long) -> Unit)? = if (!cache) null else {
+                        preparingCache = true
+                        progressLabel = "Caching on phone…"
+                        { bytes: Long, total: Long ->
+                            cacheSize = total
+                            transferred = bytes
+                            progressLabel = "Caching on phone · ${bytes * 100 / total}%"
+                        }
+                    }
+                    RelayService.open(app, tv, local, source?.copy(subtitle = choice?.subtitle.orEmpty()),
+                        route == "ask", progress)
+                }
                 catch (e: Exception) {
                     if (route == "phone" || e is CancellationException) throw e
                     alert("Phone relay unavailable. Trying Direct.")
                     null
+                } finally {
+                    if (cache) {
+                        preparingCache = false
+                        progressLabel = "Sending to ${tv.name}…"
+                    }
                 }
             } else null
             if (route == "phone" && relay == null) throw BadSource("Choose a built-in player for phone streaming.")
@@ -494,6 +540,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
     private fun begin(tv: Peer, make: suspend () -> Submission) {
         uploading = true
         transferred = 0
+        cacheSize = 0
         progressLabel = "Sending to ${tv.name}…"
         receipt = null
         trackReceipt?.cancel()
@@ -524,9 +571,13 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
                 if (response.optString("status") == "failed") {
                     item.ticket?.let { RelayService.revoke(it.token) }
                     if (item.upload != null) retry = item
-                } else if (sheet == Sheet.Videos) {
-                    if (item.body.optString("action") == "play") pauseAfterCast = item.id
-                    sheet = null
+                } else {
+                    val page = item.body.optString("route") == "embedded"
+                    if (item.body.optString("action") == "play" && (sheet == Sheet.Videos || page)) {
+                        pauseAfterCast = item.id
+                        if (page) tab = Tab.Remote
+                    }
+                    if (sheet == Sheet.Videos) sheet = null
                 }
                 if (item.upload != null && file == item.upload && retry == null) file = null
                 alert(receiptText(response))
@@ -541,6 +592,8 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
                 activeSubmission = null
                 inFlight = null
                 uploading = false
+                preparingCache = false
+                cacheSize = 0
             }
         }
     }

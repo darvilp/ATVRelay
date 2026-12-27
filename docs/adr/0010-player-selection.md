@@ -6,6 +6,16 @@
 
 Include both **Media3/ExoPlayer** and **mpv** in the first TV release. The TV keeps one queue, one current item and one playback position across built-in engines. Automatically switch engines on a recoverable playback failure, briefly explain the switch and allow a per-video override. External players are launch only. They never start as an automatic recovery step.
 
+## Embedded playback and the per-item picker
+
+Automatic route and automatic player together can open a watch page supplied by a paired phone. Make page sharing visible before casting and provide an opt-out in Settings. Keep the address out of saved queue data, logs, receipts and controller state. Honor explicit route and player choices. A forced site item can be queued even without a detected stream.
+
+Give source failures one phone attempt when appropriate. A decoder failure can use mpv for a progressive file without sidecar captions. A rejected phone playlist goes to the site immediately. Actual network loss keeps bounded retries. If an eligible native player buffers continuously for 25 seconds before first output, move on. Do not relaunch an embedded page on its own failure or switch automatically on reported DRM errors. The picker combines route and player in one command against the current item, invalidates callbacks from the old engine and leaves pending items alone.
+
+Keep the top page loaded in one foreground WebView. Measure a single dominant visible video or fullscreen-capable frame and clip the Android view to its bounds. Restore the page if identification is ambiguous. Ask the site's ordinary HTML video for playback state and apply a fixed set of controls. AndroidX WebKit document-start support lets participating frames operate their own video through a parent-child message channel. Older WebViews can control top-level and same-origin video. The script has no native bridge, no network hooks and no access to app credentials. Preserve D-pad access when controls are unavailable. Advance the queue only after observing playback and a finite end. The site owns its own account, quality and track controls.
+
+An optional phone cache covers unstable upstream delivery of complete MP4 files. Require a user choice, bounded size, app-private storage, cleanup and ordinary authenticated range delivery. A copy of an unusable manifest cannot substitute for the site's player.
+
 ## Direct page playback
 
 A paired phone can explicitly open the current watch page in the TV’s WebView. This is a separate foreground action for sites whose own player is needed. A discovered URL may return a successful HTTP response without containing a standard playlist. Relaying such a response unchanged does not make it playable.

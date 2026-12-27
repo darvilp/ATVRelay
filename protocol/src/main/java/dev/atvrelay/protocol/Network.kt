@@ -82,11 +82,11 @@ private val outbound by lazy {
 
 fun publicClient(): OkHttpClient = outbound
 
-fun safeGet(request: Request): Response {
+fun safeGet(request: Request, onCall: (Call) -> Unit = {}): Response {
     require(request.method in setOf("GET","HEAD"))
     var next = request
     repeat(6) {
-        val r = outbound.newCall(next).execute()
+        val r = outbound.newCall(next).also(onCall).execute()
         if (!r.isRedirect) return r
         r.use {
             val u = it.header("Location")?.let(next.url::resolve) ?: throw IOException("Invalid redirect")

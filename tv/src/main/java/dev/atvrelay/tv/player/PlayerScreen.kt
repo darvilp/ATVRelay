@@ -60,6 +60,10 @@ internal fun PlayerScreen(p: Playback) {
     val tick = p.tick // Advances the displayed clock and the sampled native player properties.
     val current = p.active
     val engine = p.engine
+    if (engine is EmbeddedEngine) {
+        key(engine) { EmbeddedScreen(p, engine) }
+        return
+    }
     val playing = p.playing
     val itemId = current?.id.orEmpty()
     val revision = p.list.revision
@@ -185,9 +189,13 @@ internal fun PlayerScreen(p: Playback) {
             Layer.OPTIONS, Layer.PROBLEM -> {
                 if (engine == null && current?.player != "ask") add(Choice("Retry") { local("retry") })
                 if (engine?.live == true) add(Choice("Go live") { local("live"); close() })
-                add(Choice("ExoPlayer", if (engine == null) "Play here" else "Built-in player") { local("player", "exo") })
-                if (current != null && !current.adaptive && !current.sidecar)
-                    add(Choice("mpv", "Built-in player") { local("player", "mpv") })
+                if (current?.canEmbed == true && current.route != "embedded")
+                    add(Choice("Embedded player", "Open the original page on TV") { local("method", "embedded") })
+                if (current?.route != "embedded") {
+                    add(Choice("ExoPlayer", if (engine == null) "Play here" else "Built-in player") { local("player", "exo") })
+                    if (current?.supportsMpv == true)
+                        add(Choice("mpv", "Built-in player") { local("player", "mpv") })
+                }
                 if (engine != null) add(Choice("Automatic", "ExoPlayer with fallback") { local("player", "auto") })
                 if (current?.canLaunch == true && upcoming.isEmpty())
                     add(Choice("External player", "Control in the other app") { local("player", "external") })
@@ -367,7 +375,11 @@ private fun Drawer(title: String, hint: String, choices: List<Choice>, cursor: I
 private fun Controls(p: Playback, controls: List<Choice>, cursor: Int, preview: Long?,
                      @Suppress("UNUSED_PARAMETER") tick: Long, modifier: Modifier) {
     val selectedEngine = when (p.engineName) { "mpv" -> "mpv"; else -> "ExoPlayer" }
-    val route = when (p.route) { "local" -> "Saved on TV"; "phone" -> "Through phone"; else -> "Direct" }
+    val route = when (p.route) {
+        "local" -> "Saved on TV"
+        "phone" -> if (p.active?.relay?.cached == true) "Cached on phone" else "Through phone"
+        else -> "Direct"
+    }
     val quality = p.engine?.tracks?.firstOrNull { it.type == "quality" && it.selected }?.label
     val position = preview ?: p.position
     val duration = p.duration
@@ -430,6 +442,34 @@ private fun Controls(p: Playback, controls: List<Choice>, cursor: Int, preview: 
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EmbeddedScreen(p: Playback, engine: EmbeddedEngine) {
+    val view = engine.view
+    val page = engine.page
+    p.tick // Recompose when asynchronous WebView samples change.
+    BackHandler {
+        if (!view.exitFullscreen()) {
+            if (page.focused || page.looking) engine.fullPage() else p.background()
+        }
+    }
+    // The main playback clock also samples the page. Show each transition once.
+    val hint = when {
+        page.looking -> "Finding player · Back shows the full page"
+        page.focused -> "Embedded player · OK taps · Back shows the full page"
+        else -> "Full page · Arrows move · OK taps · Back exits"
+    }
+    var showHint by remember(hint) { mutableStateOf(true) }
+    LaunchedEffect(hint) { delay(5000); showHint = false }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
+        if (showHint || p.message.isNotEmpty()) {
+            Text(p.message.ifBlank { "${engine.host}   ·   $hint" }, color = white,
+                modifier = Modifier.align(Alignment.TopCenter).padding(12.dp)
+                    .background(Color(0xe6071a24)).padding(12.dp))
         }
     }
 }

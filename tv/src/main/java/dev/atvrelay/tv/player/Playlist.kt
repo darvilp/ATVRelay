@@ -7,7 +7,8 @@ import java.net.URI
 import java.security.MessageDigest
 import java.util.UUID
 
-internal data class Relay(val url: String, val pin: String, val token: String, val subtitle: String = "")
+internal data class Relay(val url: String, val pin: String, val token: String,
+                          val subtitle: String = "", val cached: Boolean = false)
 
 internal data class Episode(
     val id: String,
@@ -23,7 +24,9 @@ internal data class Episode(
     val audio: String = "",
     val captions: String = "",
     val quality: String = "",
-    val position: Long = 0
+    val position: Long = 0,
+    // Original watch page, provided only by a paired source. Never persisted.
+    val page: String = ""
 ) {
     val local get() = path.isNotEmpty()
     // The same saved file can be opened from Inbox again with a fresh queue ID.
@@ -38,9 +41,30 @@ internal data class Episode(
     }
     val adaptive get() = manifestMime(mime, url.ifEmpty { relay?.url.orEmpty() }) != null
     val needsPhone get() = !local && (route == "phone" || (url.isEmpty() && route == "auto"))
-    val canLaunch get() = !adaptive && (local || (url.isNotEmpty() && persistable(url) &&
+    val canLaunch get() = route != "embedded" && !adaptive && (local || (url.isNotEmpty() && persistable(url) &&
         route != "phone" && relay == null && subtitle.isBlank()))
     val sidecar get() = subtitle.isNotBlank() || relay?.subtitle?.isNotBlank() == true
+    val supportsMpv get() = !adaptive && !sidecar
+    val canEmbed get() = page.isNotEmpty() && !local
+    val automaticPage get() = canEmbed && route == "auto" && player == "auto"
+
+    // A single command replaces route and player together. Never start a second
+    // queue item or briefly launch a player using the old route.
+    fun withMethod(value: String): Episode {
+        if (value == "embedded") {
+            require(canEmbed)
+            return copy(route = "embedded", player = "auto")
+        }
+        if (value == "auto") {
+            require(url.isNotBlank() && !local)
+            return copy(route = "auto", player = "auto")
+        }
+        val target = value.substringBefore('/')
+        val engine = value.substringAfter('/', "")
+        require(target == "direct" && url.isNotBlank() || target == "phone" && relay != null)
+        require(engine == "exo" || engine == "mpv" && supportsMpv)
+        return copy(route = target, player = engine)
+    }
     val localRelayOverride get() = relay != null && route == "auto"
     fun publicInfo() = JSONObject().put("id", id).put("title", title).put("needsPhone", needsPhone)
     // Relay grants and temporary URLs only live for the current process.
@@ -60,11 +84,13 @@ internal data class Episode(
             return Episode(
                 id, title, item.optString("path"), url, item.optString("mime"),
                 item.optString("subtitle"), item.optJSONObject("relay")?.let {
-                    Relay(it.getString("url"), it.getString("pin"), it.getString("token"), it.optString("subtitle"))
+                    Relay(it.getString("url"), it.getString("pin"), it.getString("token"),
+                        it.optString("subtitle"), it.optBoolean("cached"))
                 },
                 item.optString("player", "auto"), item.optString("route", "auto"),
                 item.optString("externalPackage"), item.optString("audio"),
-                item.optString("captions"), item.optString("quality"), item.optLong("position").coerceAtLeast(0)
+                item.optString("captions"), item.optString("quality"), item.optLong("position").coerceAtLeast(0),
+                item.optString("page")
             )
         }
 
@@ -208,22 +234,40 @@ internal class Playlist {
     }
 }
 
+// Only bound initial automatic loading. A pause, a seek after first output or
+// an explicitly forced player must never cause a surprise site launch.
+internal class StartupGuard {
+    private var waitingSince: Long? = null
+    private var done = false
+    fun expired(now: Long, waiting: Boolean, output: Boolean): Boolean {
+        if (output) done = true
+        if (!waiting) waitingSince = null
+        if (done || !waiting) return false
+        val start = waitingSince ?: now.also { waitingSince = it }
+        if (now - start < 25_000) return false
+        done = true
+        return true
+    }
+}
+
 internal enum class Failure(val event: Event) {
     DECODER(Event.DECODER_FAILED), SOURCE(Event.SOURCE_FAILED), NETWORK(Event.NETWORK_FAILED),
-    ACCESS(Event.ACCESS_FAILED), UNSUPPORTED(Event.UNSUPPORTED),
+    STALLED(Event.TIMEOUT), PROTECTED(Event.UNSUPPORTED), ACCESS(Event.ACCESS_FAILED), UNSUPPORTED(Event.UNSUPPORTED),
     MANIFEST_INVALID(Event.MANIFEST_INVALID), MANIFEST_REJECTED(Event.MANIFEST_REJECTED)
 }
-internal enum class Recovery { SWITCH_PLAYER, SWITCH_ROUTE, ASK, RECONNECT, STOP }
+internal enum class Recovery { SWITCH_PLAYER, SWITCH_ROUTE, SWITCH_EMBEDDED, ASK, RECONNECT, STOP }
 
 internal fun recover(
     entry: Episode, engine: String, viaPhone: Boolean, kind: Failure, switched: Boolean
 ): Recovery = when {
-    kind == Failure.DECODER && engine == "exo" && entry.player == "auto" && !switched && !entry.adaptive && !entry.sidecar ->
+    engine == "embedded" || kind == Failure.PROTECTED || kind == Failure.ACCESS -> Recovery.STOP
+    kind == Failure.DECODER && engine == "exo" && entry.player == "auto" && !switched && entry.supportsMpv ->
         Recovery.SWITCH_PLAYER
     kind == Failure.NETWORK && viaPhone -> Recovery.RECONNECT
-    viaPhone || entry.local || entry.relay == null -> Recovery.STOP
-    kind !in listOf(Failure.NETWORK, Failure.SOURCE, Failure.MANIFEST_INVALID) -> Recovery.STOP
-    entry.route == "ask" -> Recovery.ASK
-    entry.route == "auto" -> Recovery.SWITCH_ROUTE
+    !viaPhone && !entry.local && entry.relay != null &&
+        (kind in listOf(Failure.NETWORK, Failure.SOURCE, Failure.MANIFEST_INVALID, Failure.STALLED) ||
+            entry.automaticPage && entry.adaptive && kind in listOf(Failure.MANIFEST_REJECTED, Failure.UNSUPPORTED)) &&
+        entry.route in listOf("auto", "ask") -> if (entry.route == "ask") Recovery.ASK else Recovery.SWITCH_ROUTE
+    entry.automaticPage -> Recovery.SWITCH_EMBEDDED
     else -> Recovery.STOP
 }

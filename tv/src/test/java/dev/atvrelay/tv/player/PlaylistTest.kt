@@ -12,6 +12,65 @@ class PlaylistTest {
     private val relay = Relay("https://192.168.1.10:8846/opaque/video", "sha256/PRIVATE", "PRIVATE")
     private val paired = a.copy(relay = relay)
 
+    @Test fun startupTimeoutIgnoresPausesAndNeverInterruptsEstablishedPlayback() {
+        val guard = StartupGuard()
+        assertFalse(guard.expired(0,true,false))
+        assertFalse(guard.expired(15_000,true,false))
+        assertFalse(guard.expired(25_000,false,false))
+        assertFalse(guard.expired(30_000,true,false))
+        assertTrue(guard.expired(55_000,true,false))
+        assertFalse(guard.expired(90_000,true,false))
+        val healthy = StartupGuard()
+        assertFalse(healthy.expired(0,false,true))
+        assertFalse(healthy.expired(35_000,true,false))
+        assertFalse(healthy.expired(110_000,true,false))
+    }
+
+    @Test fun rejectedAutomaticPlaylistOpensOneEmbeddedSessionOnly() {
+        val watched = c.copy(page = "https://watch.example/test?episode=secret", relay = relay)
+        fun step(e: Episode, kind: Failure, phone: Boolean = false, engine: String = "exo") =
+            recover(e, engine, phone, kind, switched = false)
+        assertEquals(Recovery.SWITCH_ROUTE, step(watched, Failure.MANIFEST_INVALID))
+        assertEquals(Recovery.SWITCH_ROUTE, step(watched, Failure.STALLED))
+        assertEquals(Recovery.SWITCH_ROUTE, step(watched, Failure.MANIFEST_REJECTED))
+        assertEquals(Recovery.SWITCH_EMBEDDED, step(watched, Failure.STALLED, true))
+        assertEquals(Recovery.SWITCH_EMBEDDED, step(watched, Failure.MANIFEST_REJECTED, true))
+        assertEquals(Recovery.SWITCH_EMBEDDED, step(watched, Failure.MANIFEST_INVALID, true))
+        assertEquals(Recovery.SWITCH_EMBEDDED, step(watched.copy(relay = null), Failure.MANIFEST_INVALID))
+        assertEquals(Recovery.STOP, step(watched, Failure.UNSUPPORTED, engine = "embedded"))
+        assertEquals(Recovery.STOP, step(watched, Failure.ACCESS))
+        assertEquals(Recovery.STOP, step(watched, exoFailure(6003, 403, true).first))
+        assertEquals(Recovery.ASK, step(watched.copy(route = "ask"), Failure.SOURCE))
+        assertEquals(Recovery.STOP, step(watched.copy(player = "exo"), Failure.MANIFEST_REJECTED, true))
+        for (forced in listOf("phone", "direct", "ask"))
+            assertEquals(Recovery.STOP, step(watched.copy(route = forced), Failure.MANIFEST_REJECTED, true))
+        val progressive = paired.copy(page = watched.page)
+        assertEquals(Recovery.SWITCH_PLAYER, step(progressive, Failure.DECODER))
+        assertEquals(Recovery.SWITCH_EMBEDDED, step(progressive, Failure.DECODER, engine = "mpv"))
+        assertEquals(Recovery.RECONNECT, step(progressive, Failure.NETWORK, true))
+    }
+
+    @Test fun pickerSwitchesOneQueueItemAndForgetsItsPageOnRestore() {
+        val original = paired.copy(page = "https://watch.example/show?episode=secret", position = 321)
+        val list = Playlist().apply { start(original); add(b, false) }
+        for (method in listOf("embedded","phone/mpv","direct/exo","auto")) {
+            val e = list.requireTarget(original.id).withMethod(method)
+            assertEquals(method.substringBefore('/'), e.route)
+            assertEquals(method.substringAfter('/',"auto"), e.player)
+            list.update(e)
+            assertEquals(listOf(b), list.upcoming)
+            assertEquals(321, e.position)
+        }
+        val saved = list.stored().toString()
+        assertFalse(saved.contains("secret"))
+        assertFalse(saved.contains("watch.example"))
+        assertFalse(Playlist.restore(saved).current!!.canEmbed)
+        assertThrows(IllegalArgumentException::class.java) { c.withMethod("direct/mpv") }
+        assertThrows(IllegalArgumentException::class.java) { c.withMethod("phone/exo") }
+        assertThrows(IllegalArgumentException::class.java) { c.withMethod("embedded") }
+        assertThrows(IllegalArgumentException::class.java) { c.withMethod("direct/external") }
+    }
+
     @Test fun queueNextAndPlayNowKeepTheIntendedOrder() {
         fun original() = Playlist().apply { start(a); saveProgress(123); add(c, false) }
         val queuing = original().apply { add(b, false) }

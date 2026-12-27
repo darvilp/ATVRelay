@@ -2,6 +2,7 @@ package dev.atvrelay.tv.player
 
 import dev.atvrelay.protocol.Event
 import dev.atvrelay.protocol.record
+import dev.atvrelay.tv.PageAction
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -37,6 +38,7 @@ class Playback(private val activity: ComponentActivity) {
     private val audio = requireNotNull(activity.getSystemService(AudioManager::class.java))
     private val media = SessionBridge(this)
     private var generation = 0L
+    private var startup: StartupGuard? = null
     private var switched = false
     private var retryDeadline = 0L
     private var retryNumber = 0
@@ -66,11 +68,18 @@ class Playback(private val activity: ComponentActivity) {
     internal val duration get() = engine?.duration ?: 0L
     internal val playing get() = engine?.playing == true
     internal val busy get() = visible && active != null && (engine != null || !showQueue)
-    internal val route get() = if (active?.local == true) "local" else if (viaPhone) "phone" else "direct"
+    internal val route get() = when {
+        engine is EmbeddedEngine || active?.route == "embedded" -> "embedded"
+        active?.local == true -> "local"
+        viaPhone -> "phone"
+        else -> "direct"
+    }
     internal val engineName get() = engine?.name ?: if (external) "external" else ""
-    internal val rate get() = speed
+    internal val rate get() = (engine as? EmbeddedEngine)?.page?.media?.rate ?: speed
     internal val volumeTarget get() = if (audio.isVolumeFixed) "Player volume" else "TV volume"
-    internal val level: Int get() = if (audio.isVolumeFixed) attenuation else runCatching {
+    internal val level: Int get() = if (audio.isVolumeFixed) {
+        if ((engine as? EmbeddedEngine)?.canControl == false) -1 else attenuation
+    } else runCatching {
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max.coerceAtLeast(1)
     }.getOrDefault(-1)
@@ -83,6 +92,11 @@ class Playback(private val activity: ComponentActivity) {
                 message = ""
                 noticeDeadline = 0
             }
+            val player = engine
+            if (startup != null && player != null && startup?.expired(now,
+                    !paused && player.playing && player.buffering, player.outputActive) == true)
+                handleFailure(Failure.STALLED, "Playback did not start.")
+            (engine as? EmbeddedEngine)?.page?.sample()
             if (now - lastSaved > 5000 && engine != null) save()
             if (engine?.buffering == false && playing) {
                 if (healthySince == 0L) healthySince = now
@@ -117,7 +131,7 @@ class Playback(private val activity: ComponentActivity) {
 
     fun submit(item: JSONObject) {
         val e = Episode.from(item)
-        require(e.local || e.url.isNotEmpty() || e.relay != null) { "Missing media" }
+        require(e.local || e.url.isNotEmpty() || e.relay != null || e.route == "embedded" && e.canEmbed) { "Missing media" }
         if (e.local) {
             val file = File(e.path).canonicalFile
             require(file.toPath().startsWith(File(activity.filesDir, "inbox").canonicalFile.toPath()) &&
@@ -144,6 +158,7 @@ class Playback(private val activity: ComponentActivity) {
 
     private fun save() {
         engine?.let { player ->
+            if (player is EmbeddedEngine && !player.canControl) return@let
             if (player.live) list.saveProgress(0)
             else if (position > 0 || !player.buffering) list.saveProgress(position)
         }
@@ -167,6 +182,7 @@ class Playback(private val activity: ComponentActivity) {
 
     private fun detach() {
         generation++
+        startup = null
         val old = engine
         engine = null
         old?.release()
@@ -176,37 +192,44 @@ class Playback(private val activity: ComponentActivity) {
         healthySince = 0
     }
 
-    private fun begin() {
+    private fun begin(resumePaused: Boolean = false) {
         val entry = active ?: return background()
         speed = 1f
-        paused = false
+        paused = resumePaused
         switched = false
         external = false
         viaPhone = entry.needsPhone
         save()
         show(false)
-        launch(entry.player)
+        launch(if (entry.route == "embedded") "embedded" else entry.player)
     }
 
     private fun launch(request: String, notice: String = "") {
         val e = active ?: return
         noticeDeadline = 0
         message = ""
-        if (e.local && !File(e.path).isFile) return errorState("File unavailable. Send it again.")
+        val embedded = request == "embedded"
+        if (embedded) {
+            if (!e.canEmbed) return errorState("Open Videos on your phone and send the page again.")
+            viaPhone = false
+            record(Event.EMBEDDED)
+        } else if (e.local && !File(e.path).isFile) return errorState("File unavailable. Send it again.")
         if (!viaPhone && !e.local && e.url.isBlank() && e.route == "ask" && e.relay != null) {
             needsPhone = true
             return errorState("Approve playback on the source phone.")
         }
         if (viaPhone && e.relay == null) return errorState("Reselect the source on your phone to continue.")
-        if (!viaPhone && !e.local && e.url.isBlank()) return errorState("This link needs to be sent again.")
+        if (!embedded && !viaPhone && !e.local && e.url.isBlank()) return errorState("This link needs to be sent again.")
         if (request == "ask") return errorState("Choose a player for this video")
         if (request == "external") return openExternal(e)
         if (request == "mpv" && e.adaptive) return errorState("Adaptive video needs ExoPlayer. Choose Play here.")
         if (request == "mpv" && e.sidecar)
             return errorState("External captions need ExoPlayer. Choose Play here.")
 
-        record(when { viaPhone -> Event.RELAY; e.local -> Event.LOCAL; else -> Event.DIRECT })
-        record(if (request == "mpv") Event.MPV else Event.EXO)
+        if (!embedded) {
+            record(when { viaPhone -> Event.RELAY; e.local -> Event.LOCAL; else -> Event.DIRECT })
+            record(if (request == "mpv") Event.MPV else Event.EXO)
+        }
         val expected = ++generation
         val events = object : Events {
             override fun end() {
@@ -223,13 +246,18 @@ class Playback(private val activity: ComponentActivity) {
             }
         }
         try {
-            val current = if (request == "mpv") MpvEngine(activity, e, viaPhone, events, !paused)
-                else ExoEngine(activity, e, viaPhone, events, !paused)
+            val current = when (request) {
+                "embedded" -> EmbeddedEngine(activity, e, events, !paused)
+                "mpv" -> MpvEngine(activity, e, viaPhone, events, !paused)
+                else -> ExoEngine(activity, e, viaPhone, events, !paused)
+            }
             engine = current
+            if (e.automaticPage && !embedded) startup = StartupGuard()
             current.start()
             if (speed != 1f) current.speed(speed)
             if (audio.isVolumeFixed) current.volume(attenuation / 100f)
-            media.connect(activity)
+            // Chromium owns the website media session. Avoid competing for its keys.
+            if (!embedded) media.connect(activity)
             if (notice.isNotBlank()) flash(notice)
         } catch (_: Exception) {
             detach()
@@ -245,7 +273,7 @@ class Playback(private val activity: ComponentActivity) {
         val name = engineName
         record(kind.event)
         val recovery = recover(e, name, viaPhone, kind, switched)
-        paused = !playing
+        if (name != "embedded" && playing) paused = false
         save()
         detach()
         when (recovery) {
@@ -257,6 +285,7 @@ class Playback(private val activity: ComponentActivity) {
                 viaPhone = true
                 launch(name, "Playing through phone · source unavailable on TV")
             }
+            Recovery.SWITCH_EMBEDDED -> launch("embedded", "Trying the original page on TV")
             Recovery.ASK -> {
                 needsPhone = true
                 showProblem("Continue on your phone to use its connection.")
@@ -265,7 +294,8 @@ class Playback(private val activity: ComponentActivity) {
                 val now = SystemClock.elapsedRealtime()
                 if (retryDeadline == 0L) retryDeadline = now + 30_000
                 if (now >= retryDeadline || ++retryNumber > 3) {
-                    showProblem("Phone unavailable. Reconnect, then Retry or Skip.")
+                    if (e.automaticPage) launch("embedded", "Phone unavailable · trying the original page")
+                    else showProblem("Phone unavailable. Reconnect, then Retry or Skip.")
                     return
                 }
                 val expected = generation
@@ -369,8 +399,16 @@ class Playback(private val activity: ComponentActivity) {
         put("duration", duration)
         put("route", route)
         put("player", engineName)
+        val embedded = engine as? EmbeddedEngine
+        put("canControl", embedded?.canControl ?: (engine != null))
+        put("focused", embedded?.page?.focused == true || embedded?.view?.customView == true)
+        put("looking", embedded?.page?.looking == true)
+        put("muted", embedded?.page?.media?.muted == true)
+        put("supportsEmbedded", active?.canEmbed == true)
+        put("supportsMpv", active?.supportsMpv == true)
         put("supportsDirect", active?.url?.isNotEmpty() == true)
         put("supportsRelay", active?.relay != null)
+        put("cached", viaPhone && active?.relay?.cached == true)
         put("live", engine?.live == true)
         put("seekable", engine?.seekable == true)
         put("needsPhone", needsPhone)
@@ -378,7 +416,7 @@ class Playback(private val activity: ComponentActivity) {
         put("queue", JSONArray(list.upcoming.map { it.publicInfo() }))
         put("revision", list.revision)
         put("tracks", JSONArray(engine?.tracks.orEmpty().map { it.toJson() }))
-        put("speed", speed.toDouble())
+        put("speed", rate.toDouble())
         put("volume", level)
         put("volumeTarget", volumeTarget)
     }
@@ -402,6 +440,7 @@ class Playback(private val activity: ComponentActivity) {
                 val value = command.optString("value")
                 when (action) {
                     "pause", "play", "retry", "restart" -> {
+                        if (current is EmbeddedEngine && action in setOf("pause", "play")) require(current.canControl)
                         if (action == "pause") {
                             current?.playing = false
                             paused = true
@@ -454,6 +493,7 @@ class Playback(private val activity: ComponentActivity) {
                     "speed" -> {
                         val factor = value.toFloatOrNull()
                         require(current != null && factor != null && factor in 0.5f..2f)
+                        if (current is EmbeddedEngine) require(current.canControl)
                         speed = factor
                         current.speed(factor)
                     }
@@ -468,12 +508,31 @@ class Playback(private val activity: ComponentActivity) {
                             else -> entry.copy(quality = track.preference)
                         })
                     }
+                    "mute" -> {
+                        require(current is EmbeddedEngine && current.canControl && command.opt("value") is Boolean)
+                        current.page.command(PageAction.MUTE, if (command.getBoolean("value")) 1 else 0)
+                    }
+                    "focus" -> {
+                        require(current is EmbeddedEngine && value in setOf("player", "page"))
+                        if (value == "page") current.fullPage() else current.page.focus(true)
+                    }
+                    "method" -> {
+                        val updated = entry.withMethod(value)
+                        val resumePaused = current != null && !current.playing &&
+                            (current !is EmbeddedEngine || current.canControl) && !current.buffering
+                        halt()
+                        list.update(updated.copy(position = active!!.position))
+                        begin(resumePaused)
+                    }
                     "route", "player" -> {
                         if (action == "route") {
                             require(value == "phone" && entry.relay != null || value == "direct" && entry.url.isNotBlank()) {
                                 "This route is unavailable"
                             }
-                        } else require(value in listOf("exo", "mpv", "auto", "external"))
+                        } else {
+                            require(value in listOf("exo", "mpv", "auto", "external"))
+                            require(current !is EmbeddedEngine && entry.route != "embedded")
+                        }
                         paused = current?.let { !it.playing } ?: paused
                         halt()
                         if (action == "route") {
@@ -498,6 +557,7 @@ class Playback(private val activity: ComponentActivity) {
     internal fun local(action: String, value: Any? = null, id: String = active?.id.orEmpty(),
                        revision: Long = list.revision) {
         try {
+            if (action == "method") require(value == "embedded" && active?.canEmbed == true)
             if (action == "route") {
                 val allowed = if (value == "phone") active?.localRelayOverride == true else active?.route != "phone"
                 require(allowed) { "Choose this route on the source phone" }

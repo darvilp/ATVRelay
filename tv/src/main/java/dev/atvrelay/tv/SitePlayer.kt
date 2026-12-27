@@ -66,9 +66,12 @@ internal fun SiteScreen(page: HttpUrl, tv: Tv) {
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-internal class SitePlayer(context: Context, private val page: HttpUrl, private val fail: (String) -> Unit) :
+internal class SitePlayer(context: Context, private val page: HttpUrl, embed: Boolean = false,
+                          private val fail: (String) -> Unit) :
     FrameLayout(context) {
     private val web = WebView(context)
+    val embedded = if (embed) EmbeddedPage(this, web) else null
+    val customView get() = fullscreen != null
     private var fullscreen: View? = null
     private var callback: WebChromeClient.CustomViewCallback? = null
     private var released = false
@@ -80,6 +83,7 @@ internal class SitePlayer(context: Context, private val page: HttpUrl, private v
     private val hide = Runnable { pointerVisible = false; invalidate() }
 
     init {
+        setBackgroundColor(Color.BLACK)
         isFocusableInTouchMode = true
         keepScreenOn = true
         web.settings.apply {
@@ -107,6 +111,7 @@ internal class SitePlayer(context: Context, private val page: HttpUrl, private v
                 center()
             }
             override fun onHideCustomView() { exitFullscreen() }
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage) = true
             override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
             override fun onJsAlert(v: WebView, url: String, text: String, result: JsResult) = dismiss(result)
             override fun onJsConfirm(v: WebView, url: String, text: String, result: JsResult) = dismiss(result)
@@ -118,6 +123,12 @@ internal class SitePlayer(context: Context, private val page: HttpUrl, private v
             }
         }
         web.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                if (!released) embedded?.navigated()
+            }
+            override fun onPageFinished(view: WebView, url: String) {
+                if (!released) embedded?.loaded()
+            }
             private fun allowed(request: WebResourceRequest): HttpUrl? =
                 sitePage(request.url.toString())?.takeIf { !request.isForMainFrame || it.host == page.host }
 
@@ -166,14 +177,26 @@ internal class SitePlayer(context: Context, private val page: HttpUrl, private v
         released = true
         exitFullscreen()
         removeCallbacks(hide)
+        embedded?.release()
         removeView(web)
         web.destroy()
     }
 
-    private fun center() {
+    internal fun center() {
         pointerX = width / 2f
         pointerY = height / 2f
         point()
+    }
+
+    // Set the child height before its first measure. A layout request inside
+    // onSizeChanged can be swallowed by the Compose AndroidView host.
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (embedded != null && web.parent === this) {
+            val height = MeasureSpec.getSize(heightMeasureSpec)
+            web.layoutParams.height = if (height > 0 && (embedded.looking || embedded.focused))
+                height * 3 / 2 else LayoutParams.MATCH_PARENT
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -203,6 +226,10 @@ internal class SitePlayer(context: Context, private val page: HttpUrl, private v
         val step = dp * if (event.repeatCount > 4) 32 else 14
         val down = event.action == KeyEvent.ACTION_DOWN
         when (event.keyCode) {
+            KeyEvent.KEYCODE_MENU -> {
+                val page = embedded ?: return super.dispatchKeyEvent(event)
+                if (down && event.repeatCount == 0 && !exitFullscreen()) page.focus(!page.focused && !page.looking)
+            }
             KeyEvent.KEYCODE_DPAD_LEFT -> if (down) pointerX -= step
             KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) pointerX += step
             KeyEvent.KEYCODE_DPAD_UP -> if (down) pointerY -= step
@@ -219,7 +246,7 @@ internal class SitePlayer(context: Context, private val page: HttpUrl, private v
             else -> return super.dispatchKeyEvent(event)
         }
         if (down) {
-            if (fullscreen == null && (pointerY < 0 || pointerY >= height))
+            if (fullscreen == null && embedded?.focused != true && (pointerY < 0 || pointerY >= height))
                 web.scrollBy(0, if (pointerY < 0) -height / 4 else height / 4)
             pointerX = pointerX.coerceIn(0f, (width - 1).coerceAtLeast(0).toFloat())
             pointerY = pointerY.coerceIn(0f, (height - 1).coerceAtLeast(0).toFloat())

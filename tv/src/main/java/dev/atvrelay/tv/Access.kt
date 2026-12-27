@@ -113,7 +113,7 @@ internal class Access(
     }
     fun state(state:JSONObject, client:Client):JSONObject {
         if (client.trusted) {
-            state.put("sitePlayer",true).put("dpad",true).put("requests",JSONArray(pending.filter { !it.native }.map { obj("id" to it.id,"name" to it.name,"code" to it.code) }))
+            state.put("sitePlayer",true).put("embeddedPlayer",true).put("dpad",true).put("requests",JSONArray(pending.filter { !it.native }.map { obj("id" to it.id,"name" to it.name,"code" to it.code) }))
                 .put("allowNext",seconds>0).put("allowSeconds",seconds)
         }
         return state

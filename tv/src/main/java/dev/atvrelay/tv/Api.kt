@@ -111,7 +111,9 @@ internal class Api(private val tv:Receiver,private val address:String, private v
                         path=="/v1/state" && method=="GET" -> state(client)
                         path=="/v1/leave" && method=="POST" && !secure -> { tv.disconnect(client.id); tv.changed(); obj("ok" to true) }
                         path=="/v1/control" && method=="POST" -> {
-                            if (body.optString("command")=="route" &&
+                            if (body.optString("command")=="focus" && !client.trusted)
+                                fail(403,"Pair a phone to change the player view")
+                            if (body.optString("command") in setOf("route","method") &&
                                 (!secure || tv.inbox.entries[body.optString("id")]?.owner!=client.id))
                                 fail(403,"Select this route on the source phone")
                             val op=body.getString("operationId")
@@ -184,5 +186,7 @@ internal class Api(private val tv:Receiver,private val address:String, private v
         }
         call.respondText(result,ContentType.Application.Json)
     }
-    private fun state(c:Client)=tv.access.state(tv.snapshot().put("name",tv.name),c)
+    private fun state(c:Client)=tv.access.state(tv.snapshot().put("name",tv.name),c).apply {
+        if (c.trusted) put("sourcePhone",tv.inbox.entries[optString("current")]?.owner==c.id)
+    }
 }

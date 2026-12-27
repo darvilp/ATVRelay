@@ -56,6 +56,20 @@ History saves eligible HTTPS page titles and addresses. It skips detected stream
 
 Start at a site in **Browse**, navigate to a video, press Play on the page if needed, then choose **Videos**. Only use sources you have permission to play. **Automatic** prefers direct TV access. A supported session-dependent source can use the phone. Only the selected media is available over the relay. Keep the phone reachable until playback ends.
 
+### Embedded playback and recovery in the next build
+
+Update both apps to use these controls. With **Playback route** and **Player** set to **Automatic**, the phone can include the original watch page in a cast. The TV tries native playback first, uses the phone for a source or playlist failure when available, then tries the site's own player. It can also switch from ExoPlayer to mpv for a compatible file with a decoder failure. A protected-content error stops playback. Pick **Direct only**, **Through phone only** or **Ask before relay** to keep the site out of recovery.
+
+- **Browse → Videos → Playback route → Embedded player** opens the site immediately when you play the item. If no video is listed, use the Embedded player section in Videos. You can also queue it.
+- **Remote → Try another player** switches this item in place. You'll see only the routes and native players available to this phone. Automatic can reuse the original watch page only if the phone included it with the cast.
+- **Show full page** and **Focus player** change the view without reloading. If the site needs a click, use **D-pad** to move the pointer and press OK. Back leaves fullscreen, then the focused view, then the page. Some TVs also have a Menu key to switch views.
+- Play, pause, mute, position, speed and seeking depend on the site's HTML video and the TV WebView. Use the site for tracks, subtitles and quality. An unrecognized player stays in page view. Use Skip when the site handles the end of a video itself. Switching players can lose position. Resend the page if the TV process restarts.
+- **Settings → Allow embedded player in Automatic** controls sharing the full watch URL, including query parameters, with the paired TV. This is on by default. The TV uses its own site session. Phone cookies and headers stay on the phone. Only send trusted sites.
+
+**Cache on phone first** is a separate route for a single clear HTTPS MP4 or M4V with a known size. The phone finishes downloading before the TV starts. Keep the app visible during the download and the phone reachable during playback. The temporary cache has a shared 512 MiB limit and leaves 128 MiB free. Stopping, removing or expiring a relay clears its file. Playlists, fragmented or protected files and responses marked `no-store` are ineligible. Saving an invalid playlist would preserve the same playback error.
+
+### Full-page playback
+
 With 0.1.8-dev or later on both devices, choose **Videos → Play page on TV** if a site plays on the phone but its playlist fails on TV, or if Videos is empty. Use the D-pad on either device to move the pointer. Press OK to tap, move past the top or bottom to scroll, and press Back to exit fullscreen or close the page. If necessary, choose a server and press Play on the TV page.
 
 This option opens the original HTTPS page directly in Android System WebView on the TV. The paired phone sends the complete page address, including its query, without phone cookies or request headers. Only open sites you trust. The site can store its own data on the TV. Page playback takes over immediately and leaves the native queue intact. It has no native seek, track, resume or queue integration. Some players require a newer WebView, a separate sign-in or browser capabilities the TV lacks.
