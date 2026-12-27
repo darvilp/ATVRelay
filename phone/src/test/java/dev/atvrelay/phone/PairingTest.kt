@@ -47,11 +47,11 @@ class PairingTest {
     @Test fun explainsNativePortAndKeepsApprovalErrors() {
         val refused = pairingFailure(ConnectException(), host, false)
         assertTrue(refused.contains("$host:8845"))
-        assertTrue(refused.contains("Browser"))
+        assertTrue(refused.contains("Connection diagnostics"))
         val timeout = pairingFailure(SocketTimeoutException(), host, false)
         assertTrue(timeout.contains("Timed out"))
         assertTrue(timeout.contains("$host:8845"))
-        assertTrue(timeout.contains("Browser access"))
+        assertTrue(timeout.contains("Connection diagnostics"))
         assertTrue(pairingFailure(IOException(), host, true).contains("approval"))
         assertEquals("Connection declined", pairingFailure(ApiError("Connection declined"), host, true))
     }

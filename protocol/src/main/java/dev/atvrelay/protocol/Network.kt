@@ -116,13 +116,14 @@ private class PeerTrust(val expected: String?) : X509TrustManager {
 private fun tls(trust: PeerTrust) = SSLContext.getInstance("TLS").apply { init(null,arrayOf(trust),null) }.socketFactory
 
 // Probe only a public key. No HTTP, credentials or user data until verified pairing.
-fun probePin(host: String, port: Int): String {
+fun probePin(host: String, port: Int, onConnected: () -> Unit = {}): String {
     require(isLan(host) && port == 8845)
     val trust = PeerTrust(null)
     (tls(trust).createSocket() as SSLSocket).use {
         // A cold TV can take as long to negotiate TLS as the first pinned request.
         it.soTimeout = 12000
         it.connect(InetSocketAddress(host,port), 5000)
+        onConnected()
         it.startHandshake()
     }
     return requireNotNull(trust.observed)

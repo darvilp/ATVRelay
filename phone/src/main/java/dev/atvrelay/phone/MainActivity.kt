@@ -307,6 +307,9 @@ private fun Sender(m: PhoneModel, b: Browser) {
                 }
             }
         }
+        m.diagnosticHost?.let { target ->
+            PhoneDiagnostics(m, target) { m.diagnosticHost = null }
+        }
         if (m.connected && RelayService.owns(m.current) && m.state.optBoolean("needsPhone") && m.state.optBoolean("supportsRelay")) {
             AlertDialog(onDismissRequest={},title={ Text("Play through this phone?") },
                 text={ Text("Keep your phone connected to the TV while this video plays.") },

@@ -1,5 +1,15 @@
 # ATVRelay build verification
 
+## Unreleased phone connection diagnostics
+
+Both apps built in debug and unsigned release configurations and both debug APKs passed the package audit. All 57 tests passed. These included a direct check of the TV receiver’s public info response over HTTPS before pairing, the Chromium guest flow and the updater against the saved 0.1.6-dev release feed.
+
+On an Android 10 emulator, the phone opened **Choose TV → Connection diagnostics** and checked a synthetic receiver through the emulator’s host alias. The phone reported Wi-Fi and a matching subnet. Discovery had no entry for the fixture. The check still reached both ports, completed TLS and verified the info response. The fixture recorded zero application bytes on 8844 and a single `GET /v1/info` on 8845 without an authorization header or cookies.
+
+After the fixture stopped, **Run again** reported both ports refused. A manual Connect attempt to the stopped receiver moved Diagnostics above the pairing controls. [The failed address and network snapshot appeared in Diagnostics](docs/screenshots/connection-check.png). Clear removed the snapshot and events. The emulator used a development build before the final pairing error wording change. Its timings do not represent device performance.
+
+The physical Android 17 permission path, saved-TV recovery across a real Wi-Fi interruption and sharing to another app still need device testing.
+
 ## 0.1.6-dev
 
 Both apps use version code 7. This release adds recent pages on the phone. The TV app has no functional changes.

@@ -15,7 +15,7 @@ context=ssl.create_default_context(cadata=cert)
 context.check_hostname=False
 def native(endpoint, body=None, token=None, status=200):
     conn=http.client.HTTPSConnection('127.0.0.1',8845,context=context,timeout=12)
-    headers={'X-ATVRelay':'1','Content-Type':'application/json'}
+    headers={} if endpoint=='info' else {'X-ATVRelay':'1','Content-Type':'application/json'}
     if token:
         headers['Authorization']='Bearer '+token
     try:
@@ -27,6 +27,9 @@ def native(endpoint, body=None, token=None, status=200):
     finally:
         conn.close()
 
+# The phone diagnostic must work before pairing and without app headers or a token.
+info=native('info')
+assert info['version']==1 and info['pin']==expected_pin and 'token' not in info
 operation='native-test-operation'
 request={'operationId':operation,'name':'Phone'}
 pair=native('pair',request)

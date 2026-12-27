@@ -70,8 +70,8 @@ internal fun pairingFailure(error: Exception, host: String, waiting: Boolean): S
             "Check the date and time on both devices. The TV certificate is outside its valid dates."
         error is SecurityException -> "Allow local network access for ATVRelay in Android settings."
         error is ConnectException || error is NoRouteToHostException ->
-            "Can't connect to $endpoint. Check the address and try the TV’s Browser access page on this phone."
-        error is SocketTimeoutException -> "Timed out waiting for $endpoint. Try the TV’s Browser access page on this phone to check Wi-Fi."
+            "Can't connect to $endpoint. Check the TV address, then open Connection diagnostics."
+        error is SocketTimeoutException -> "Timed out waiting for $endpoint. Open Connection diagnostics to test both TV ports."
         error is SSLException -> "Couldn't verify the secure connection to $endpoint. Scan Pair phone on the TV again."
         waiting -> "Lost contact with $endpoint while waiting for approval. Try pairing again."
         else -> "Pairing failed at $endpoint (${error.javaClass.simpleName}). Try again."

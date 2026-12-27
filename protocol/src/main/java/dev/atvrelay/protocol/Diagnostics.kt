@@ -58,10 +58,15 @@ private val history = EventHistory()
 fun record(event: Event) = history.add(event)
 fun recordFailure(error: Throwable) = record(failureEvent(error))
 
-fun showDiagnostics(activity: Activity, tv: Boolean) = with(activity) {
+fun clearDiagnostics() = history.clear()
+fun diagnosticReport(activity: Activity, tv: Boolean) = with(activity) {
     val version = packageManager.getPackageInfo(packageName, 0).versionName
     val role = if (tv) "TV" else "Phone"
-    val report = "ATVRelay $role $version (API ${Build.VERSION.SDK_INT})\n" + history.report()
+    "ATVRelay $role $version (API ${Build.VERSION.SDK_INT})\n" + history.report()
+}
+
+fun showDiagnostics(activity: Activity, tv: Boolean) = with(activity) {
+    val report = diagnosticReport(this, tv)
     AlertDialog.Builder(this)
         .setTitle("Diagnostics")
         .setMessage("Recent events in memory. Review before sharing. Nothing is sent automatically.\n\n$report")
@@ -81,12 +86,16 @@ fun showDiagnostics(activity: Activity, tv: Boolean) = with(activity) {
                 }
                 AlertDialog.Builder(this).setView(image).setNegativeButton("Close", null).show()
             } else {
-                val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report)
-                try { startActivity(Intent.createChooser(intent, "Share diagnostics")) }
-                catch (_: ActivityNotFoundException) {
-                    Toast.makeText(this, "No sharing app available", Toast.LENGTH_SHORT).show()
-                }
+                shareDiagnostics(this, report)
             }
         }.show()
     Unit
+}
+
+fun shareDiagnostics(activity: Activity, report: String) = with(activity) {
+    val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report)
+    try { startActivity(Intent.createChooser(intent, "Share diagnostics")) }
+    catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, "No sharing app available", Toast.LENGTH_SHORT).show()
+    }
 }

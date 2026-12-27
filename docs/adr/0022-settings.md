@@ -30,6 +30,7 @@ Up and Down browse the settings. Right or OK enters the choices with the saved v
 
 ## Shared behavior
 
+- The phone keeps a snapshot of the last connection failure in memory. Offer **Run check** from Diagnostics and **Choose TV**. Only probe the selected private IPv4 address on request. Connect to TCP 8844 without sending a browser request. On 8845, time the TCP connection and TLS handshake separately, compare any saved identity for the address, then fetch only `/v1/info` pinned to the observed key. Stop on an identity mismatch. No subnet scan, login, automatic sharing or trust changes. Include only status labels, timings, app and Android versions and recent event codes in shared reports.
 - **About & diagnostics** on each app shows its version, local network permission and current connection status. On TV, include the receiver address when available. Exclude browsing history, media URLs, cookies and pairing secrets. Keep this local.
 - Apply changed defaults to new submissions. Preserve playing and already queued items. A per-video override remains attached to that item. For example, choosing mpv for one video leaves Automatic selected for the next one.
 - The sender submits an explicit action. If the TV was idle when the user selected the default Play action but a different video started before the request landed, refresh the sender's choices. Offer Add to queue or an explicit Play now against the current item. Avoid silently replacing the new video.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Check a TV connection from **Choose TV → Connection diagnostics** on the phone. Compare the last failure with a fresh test of both ports, the secure handshake and the receiver. Share a redacted report without ADB or re-pairing.
+
 ## [0.1.6-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.6-dev)
 
 - Reopen recent web pages from Browse on the phone. Keep up to 20 pages between launches. Remove one, clear the list or turn off **Remember recent pages** in Settings.

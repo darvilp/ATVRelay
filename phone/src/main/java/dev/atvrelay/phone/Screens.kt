@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
-import dev.atvrelay.protocol.showDiagnostics
 import dev.atvrelay.protocol.showUpdates
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -177,6 +176,7 @@ internal fun Devices(m: PhoneModel) {
     val activity = requireNotNull(LocalActivity.current)
     if (!m.lanAvailable) {
         Heading("Allow Nearby devices", 20)
+        Action("Diagnostics", full) { m.diagnostics() }
         Hint("To find and pair with your TV, open Permissions → Nearby devices and choose Allow. Then return here.")
         Action("Open app settings",full,primary=true) { activity.startActivity(android.content.Intent(
             android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:" + activity.packageName))) }
@@ -205,6 +205,8 @@ internal fun Devices(m: PhoneModel) {
             }
         }
     } else if (m.problem.isNotEmpty()) Hint(m.problem,color=Rose)
+    val showCheck = m.problem.isNotEmpty() || m.lastIssue != null
+    if (showCheck) Action("Connection diagnostics", full) { m.diagnostics(host) }
     if (m.remembered.isNotEmpty()) {
         Heading("Paired",18)
         m.remembered.forEach { peer ->
@@ -240,6 +242,7 @@ internal fun Devices(m: PhoneModel) {
         singleLine=true, keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Uri, imeAction=ImeAction.Go),
         keyboardActions=KeyboardActions(onGo={m.connect(host)}))
     Action("Connect",full,enabled=host.isNotBlank() && !m.uploading) { m.connect(host) }
+    if (!showCheck) Action("Connection diagnostics", full) { m.diagnostics(host) }
 }
 
 @Composable
@@ -269,7 +272,7 @@ internal fun Settings(m: PhoneModel, b: Browser) {
     Heading("About & diagnostics",18)
     Hint(if(m.lanAvailable) "Local network access available" else "Nearby devices permission required")
     Hint(if(m.connected) "Connected to ${m.peer?.name} · ${m.peer?.host}" else "No TV connected")
-    Action("Diagnostics",full) { showDiagnostics(activity, tv = false) }
+    Action("Diagnostics",full) { m.diagnostics() }
     Action("Version & updates",full) { showUpdates(activity) { !m.uploading && !RelayService.inUse() } }
 }
 

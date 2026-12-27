@@ -57,6 +57,17 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
     var lanAvailable by mutableStateOf(app.canUseLan())
         private set
     var problem by mutableStateOf("")
+    var lastIssue by mutableStateOf<ConnectionIssue?>(null)
+    var diagnosticHost by mutableStateOf<String?>(null)
+    fun diagnostics(input: String = "") {
+        diagnosticHost = if (input.isBlank()) lastIssue?.host ?: peer?.host.orEmpty() else tvAddress(input).orEmpty()
+    }
+
+    // Keep the network at the time of failure even if a later poll reconnects.
+    // Only the explicit check opens additional sockets.
+    private fun captureIssue(host: String, outcome: Outcome) {
+        lastIssue = ConnectionIssue(host, outcome, networkState(app, host, host in nearby))
+    }
     var sendText by mutableStateOf("")
     var file by mutableStateOf<ChosenFile?>(null)
     var uploading by mutableStateOf(false)
@@ -212,11 +223,14 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
                 catch (e: Exception) {
                     if (readAt == stateVersion && target == peer) {
                         if (connected) record(Event.CONNECTION_LOST)
-                        if (failures == 0) recordFailure(e)
+                        if (failures == 0) {
+                            recordFailure(e)
+                            if (e !is Revoked && e !is ApiError) captureIssue(target.host, networkError(e))
+                        }
                         connected = false
                         problem = if (e is java.net.ConnectException || e is java.net.NoRouteToHostException ||
                             e is java.net.SocketTimeoutException) {
-                            "Can't reach ${target.host}:8845. Retrying automatically. Check the TV address and Wi-Fi."
+                            "Can't reach ${target.host}:8845. Retrying automatically. Open Connection diagnostics to test both TV ports."
                         } else failure(e)
                         if (e is Revoked) {
                             if (uploading) cancel()
@@ -238,6 +252,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
             runCatching { withContext(Dispatchers.IO) { target.request("access", json("command" to "forget")) } }
                 .onFailure { alert("Removed on this phone. Use Devices on the TV to revoke access there.") }
         }
+        if (lastIssue?.host == target.host) lastIssue = null
         remembered = remembered.filterNot { it.pin == target.pin }
         persist()
         if (peer?.pin == target.pin) select(null, false)
@@ -258,6 +273,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
         lanAvailable = app.canUseLan()
         if (!lanAvailable) {
             record(Event.PERMISSION_DENIED)
+            captureIssue(ip, Outcome.BLOCKED)
             alert("Allow Nearby devices in Android settings to connect to the TV.")
             return
         }
@@ -294,7 +310,11 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
                 sheet = null
                 alert("TV paired. This phone will reconnect automatically.")
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { recordFailure(e); alert(pairingFailure(e, ip, pairCode.isNotEmpty())) }
+            catch (e: Exception) {
+                recordFailure(e)
+                if (e !is ApiError && e !is BadSource && e !is Revoked) captureIssue(ip, networkError(e))
+                alert(pairingFailure(e, ip, pairCode.isNotEmpty()))
+            }
             finally { if (isActive) { pairing = false; pairCode = "" } }
         }
     }
