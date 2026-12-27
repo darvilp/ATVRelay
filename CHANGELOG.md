@@ -4,7 +4,7 @@
 
 - Add **Embedded player** to Videos, the queue and automatic recovery. Show the original page when a single player cannot be identified. Paired phones can disable automatic page sharing in Settings.
 - Add **Try another player** to the phone remote. Switch eligible routes and players in place. Control supported HTML video or use the pointer and full page when the site needs interaction.
-- Add **Cache on phone first** for eligible single-file MP4 and M4V videos. Keep this temporary download separate from both automatic recovery and Copy to TV.
+- Add **Cache on phone first** for eligible single-file MP4 and M4V videos. Set the shared limit in GB under **Settings → Video cache limit**. This temporary download stays separate from automatic recovery and Copy to TV.
 
 ## [0.1.8-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.8-dev)
 

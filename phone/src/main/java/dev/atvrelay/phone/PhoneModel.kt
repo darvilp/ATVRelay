@@ -89,6 +89,14 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
     var receipt by mutableStateOf<JSONObject?>(null)
     var retry by mutableStateOf<Submission?>(null)
     var automaticPage by mutableStateOf(prefs.getBoolean("automaticPage", true))
+    var cacheLimit by mutableStateOf(CacheLimit.parse(prefs.getString("videoCacheGB", null)) ?: CacheLimit.DEFAULT)
+        private set
+
+    fun saveCacheLimit(limit: CacheLimit) {
+        cacheLimit = limit
+        prefs.edit().putString("videoCacheGB", limit.gb).apply()
+    }
+
     var cacheSize by mutableLongStateOf(0L)
     var preparingCache by mutableStateOf(false)
     var defaultRoute by mutableStateOf(prefs.getString("route", "auto") ?: "auto")
@@ -505,7 +513,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
                         }
                     }
                     RelayService.open(app, tv, local, source?.copy(subtitle = choice?.subtitle.orEmpty()),
-                        route == "ask", progress)
+                        route == "ask", cacheLimit, progress)
                 }
                 catch (e: Exception) {
                     if (route == "phone" || e is CancellationException) throw e

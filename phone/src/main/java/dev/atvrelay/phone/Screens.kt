@@ -29,11 +29,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -246,6 +250,44 @@ internal fun Devices(m: PhoneModel) {
 }
 
 @Composable
+private fun CacheLimitSetting(m: PhoneModel) {
+    val gb = m.cacheLimit.gb
+    var editing by remember { mutableStateOf(false) }
+    Row(full.clickable { editing = true }.heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Video cache limit", Modifier.weight(1f))
+        Hint("$gb GB", color = Mint)
+        Icon(Icons.Default.Edit, "Edit video cache limit", Modifier.padding(start = 8.dp).size(20.dp), tint = Mint)
+    }
+    if (!editing) return
+
+    var input by remember { mutableStateOf(TextFieldValue(gb, TextRange(0, gb.length))) }
+    val limit = CacheLimit.parse(input.text)
+    val focus = remember { FocusRequester() }
+    fun save() {
+        m.saveCacheLimit(limit ?: return)
+        editing = false
+    }
+    AlertDialog(
+        onDismissRequest = { editing = false },
+        title = { Text("Video cache limit") },
+        text = {
+            Column(verticalArrangement = stack) {
+                Hint("Shared across videos cached on this phone. A new limit applies to future downloads. Active streams keep playing.")
+                OutlinedTextField(input, { input = it }, full.focusRequester(focus),
+                    label = { Text("Cache size") }, suffix = { Text("GB") },
+                    singleLine = true, isError = limit == null,
+                    supportingText = { if (limit == null) Text("Enter a positive number with up to two decimal places.") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { save() }))
+                LaunchedEffect(Unit) { focus.requestFocus() }
+            }
+        },
+        confirmButton = { TextButton(onClick = ::save, enabled = limit != null) { Text("Save") } },
+        dismissButton = { TextButton({ editing = false }) { Text("Cancel") } }
+    )
+}
+
+@Composable
 internal fun Settings(m: PhoneModel, b: Browser) {
     val activity = requireNotNull(LocalActivity.current)
     var confirm by remember { mutableStateOf(false) }
@@ -264,6 +306,7 @@ internal fun Settings(m: PhoneModel, b: Browser) {
         }
         Switch(checked = m.automaticPage, onCheckedChange = null)
     }
+    CacheLimitSetting(m)
     Action("Stop phone streaming",full) { RelayService.stopAll(activity);m.alert("Phone streaming stopped.") }
     HorizontalDivider(color=Border)
     Row(full.toggleable(b.rememberPages, role = Role.Switch, onValueChange = b::rememberVisits),
@@ -340,7 +383,7 @@ private fun Options(m: PhoneModel, choice: Choice, change: (Choice)->Unit) {
         return
     }
     if (choice.route == "cache")
-        Hint("Download this MP4 before playing it through the phone. Keep this app open while it downloads. Uses up to 512 MiB of temporary storage and may use mobile data.")
+        Hint("Download this MP4 before playing it through the phone. Keep this app open while it downloads. The shared cache limit is ${m.cacheLimit.gb} GB. Downloads may use mobile data.")
     val available = if (choice.route in setOf("phone","cache")) players - "external" else players
     MenuChoice("Player",choice.player,available + ("ask" to "Ask on TV")) { change(choice.copy(player=it)) }
     if (choice.pageForTv(supportsPage, m.automaticPage) != null)

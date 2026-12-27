@@ -3,6 +3,7 @@ package dev.atvrelay.phone
 import dev.atvrelay.protocol.sitePage
 import java.io.File
 import java.io.RandomAccessFile
+import java.math.BigDecimal
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resumeWithException
@@ -17,9 +18,24 @@ private val cacheKinds = setOf("MP4", "M4V")
 internal fun canCacheVideo(video: Video): Boolean =
     video.kind in cacheKinds && sitePage(video.url)?.mediaKind() in cacheKinds
 
+// Decimal GB, stored as whole bytes. Keep file and quota math in Long for large videos.
+internal class CacheLimit private constructor(val bytes: Long) {
+    val gb: String = BigDecimal.valueOf(bytes, 9).stripTrailingZeros().toPlainString()
+
+    companion object {
+        val DEFAULT = CacheLimit(500_000_000L)
+        private val amount = Regex("""\d{1,9}(?:[.,]\d{1,2})?|[.,]\d{1,2}""")
+
+        fun parse(input: String?): CacheLimit? {
+            val value = input?.trim()?.takeIf(amount::matches) ?: return null
+            val bytes = value.replace(',', '.').toBigDecimal().movePointRight(9).longValueExact()
+            return if (bytes > 0) CacheLimit(bytes) else null
+        }
+    }
+}
+
 // Only complete, explicitly requested files become relay grants. Names never contain a URL or title.
 internal object PhoneCache {
-    private const val LIMIT = 512L * 1024 * 1024
     private const val RESERVE = 128L * 1024 * 1024
     private val reservations = mutableMapOf<File, Long>()
     private fun folder(cacheDir: File) = File(cacheDir, "relay-video")
@@ -29,14 +45,14 @@ internal object PhoneCache {
         folder(cacheDir).listFiles()?.forEach { if (it !in reservations) it.delete() }
     }
 
-    @Synchronized private fun reserve(cacheDir: File, bytes: Long): File {
+    @Synchronized private fun reserve(cacheDir: File, bytes: Long, limit: CacheLimit): File {
         val dir = folder(cacheDir)
         if (!dir.isDirectory && !dir.mkdirs()) throw BadSource("Can't create a temporary video file.")
         prepare(cacheDir)
         if (dir.listFiles()?.any { it !in reservations } != false)
             throw BadSource("Can't clear the phone video cache.")
-        if (bytes > LIMIT - reservations.values.sum())
-            throw BadSource("Phone cache limit is 512 MiB. Stop an earlier stream or choose a smaller file.")
+        if (bytes > limit.bytes - reservations.values.sum())
+            throw BadSource("This video won't fit in the ${limit.gb} GB cache. Raise the limit in Settings or stop an earlier stream.")
         val pending = reservations.entries.sumOf { (file, size) -> (size - file.length()).coerceAtLeast(0) }
         if (dir.usableSpace < bytes + pending + RESERVE)
             throw BadSource("Free up space on the phone. Keep 128 MiB free after caching.")
@@ -50,6 +66,7 @@ internal object PhoneCache {
     // Called on Dispatchers.IO. Cancel the current socket even when a read is blocked mid-file.
     suspend fun download(
         cacheDir: File,
+        limit: CacheLimit,
         progress: (Long, Long) -> Unit,
         fetch: ((Call) -> Unit) -> Response
     ): File = suspendCancellableCoroutine { pending ->
@@ -61,7 +78,7 @@ internal object PhoneCache {
                 active.set(call)
                 pending.context.ensureActive()
             }
-            val file = store(cacheDir, response) { done, total ->
+            val file = store(cacheDir, response, limit) { done, total ->
                 pending.context.ensureActive()
                 progress(done, total)
             }
@@ -74,7 +91,7 @@ internal object PhoneCache {
         }
     }
 
-    internal fun store(cacheDir: File, response: Response, progress: (Long, Long) -> Unit): File {
+    internal fun store(cacheDir: File, response: Response, limit: CacheLimit, progress: (Long, Long) -> Unit): File {
         val body = response.body ?: unsupported()
         var allocated: File? = null
         try {
@@ -93,7 +110,7 @@ internal object PhoneCache {
                 if (!prefix.request(16) || prefix.readInt() !in 16..4096 || prefix.readUtf8(4) != "ftyp" ||
                     prefix.readUtf8(4) !in setOf("isom", "iso2", "iso3", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "M4V "))
                     unsupported()
-                val file = reserve(cacheDir, total)
+                val file = reserve(cacheDir, total, limit)
                 allocated = file
                 progress(0, total)
                 val input = body.byteStream()

@@ -21,7 +21,7 @@ import org.junit.rules.TemporaryFolder
 class PhoneCacheTest {
     @get:Rule val temp = TemporaryFolder()
     private val url = "https://cdn.example.org/a.mp4?token=private"
-    private val limit = 512L * 1024 * 1024
+    private val limit = CacheLimit.DEFAULT.bytes
 
     private fun box(type: String, data: ByteArray = byteArrayOf()): ByteArray =
         Buffer().writeInt(data.size + 8).writeUtf8(type).write(data).readByteArray()
@@ -41,9 +41,39 @@ class PhoneCacheTest {
             .protocol(Protocol.HTTP_1_1).code(status).message("fixture").header("Content-Type", mime)
             .body(Buffer().write(content).asResponseBody(null, length)).build()
 
-    private fun store(source: Response, progress: (Long, Long) -> Unit = { _, _ -> }) =
-        PhoneCache.store(temp.root, source, progress)
+    private fun store(source: Response, budget: CacheLimit = CacheLimit.DEFAULT,
+                      progress: (Long, Long) -> Unit = { _, _ -> }) =
+        PhoneCache.store(temp.root, source, budget, progress)
     private fun assertClean() = assertFalse(temp.root.walkTopDown().any { it.isFile })
+
+    @Test fun readsAndRoundTripsDecimalGigabytesWithoutRounding() {
+        assertEquals(500_000_000L, CacheLimit.DEFAULT.bytes)
+        for ((input, bytes) in listOf(".5" to 500_000_000L, "1" to 1_000_000_000L,
+            " 2,75 " to 2_750_000_000L, "12.01" to 12_010_000_000L, "32.00" to 32_000_000_000L)) {
+            val parsed = requireNotNull(CacheLimit.parse(input))
+            assertEquals(bytes, parsed.bytes)
+            assertEquals(bytes, CacheLimit.parse(parsed.gb)?.bytes)
+        }
+        assertEquals("2.5", CacheLimit.parse("2,50")?.gb)
+        for (bad in listOf(null, "", "0", "0.00", "-1", "1,000", "1.2.3", "NaN", "1e4",
+            "0.001", "999999999999999", "2 GB")) assertNull(CacheLimit.parse(bad))
+    }
+
+    @Test fun loweringTheLimitPreservesAnActiveFileAndRaisingItAllowsAnother() {
+        val small = requireNotNull(CacheLimit.parse("0.01"))
+        val large = requireNotNull(CacheLimit.parse("0.02"))
+        val bytes = header + movie + box("mdat", ByteArray(10_000_000))
+        val first = store(response(bytes), large)
+        try {
+            val error = assertThrows(BadSource::class.java) { store(response(), small) }
+            assertTrue(error.message.orEmpty().contains("0.01 GB"))
+            assertEquals(bytes.size.toLong(), first.length())
+            val second = store(response(), large)
+            PhoneCache.discard(second)
+        } finally { PhoneCache.discard(first) }
+        PhoneCache.discard(store(response(), small))
+        assertClean()
+    }
 
     @Test fun onlyExplicitProgressiveHttpsCandidatesQualify() {
         val item = Video(url, "Clip", "MP4")
@@ -137,7 +167,7 @@ class PhoneCacheTest {
             val first = client.newCall(request)
             val current = client.newCall(request)
             val worker = launch(Dispatchers.IO) {
-                PhoneCache.download(temp.root, { done, total ->
+                PhoneCache.download(temp.root, CacheLimit.DEFAULT, { done, total ->
                     if ((done == total) == cancelOnComplete) cancel()
                 }) { observe ->
                     observe(first)
@@ -170,7 +200,7 @@ class PhoneCacheTest {
         val first = store(response()) { n, _ ->
             if (n == 0L) {
                 val error = assertThrows(BadSource::class.java) { store(response(length = limit)) }
-                assertTrue(error.message.orEmpty().contains("512"))
+                assertTrue(error.message.orEmpty().contains("0.5 GB"))
             }
         }
         try {
@@ -179,7 +209,7 @@ class PhoneCacheTest {
             assertFalse(stale.exists())
             assertTrue(first.exists())
             assertTrue(assertThrows(BadSource::class.java) { store(response(length = limit)) }
-                .message.orEmpty().contains("512"))
+                .message.orEmpty().contains("0.5 GB"))
             val second = store(response())
             assertNotEquals(first, second)
             PhoneCache.discard(second)

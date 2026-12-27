@@ -2,12 +2,12 @@
 
 ## Unreleased embedded player and phone cache
 
-Both apps built in debug and unsigned release configurations. All 80 tests passed across phone (40), protocol (13) and TV (27), including the loopback HTTP/HTTPS integration run. Both runtime dependency inventories and debug APK audits passed.
+Both apps built in debug and unsigned release configurations. All 82 tests passed across phone (42), protocol (13) and TV (27), including the loopback HTTP/HTTPS integration run. Both runtime dependency inventories and debug APK audits passed.
 
 - The receiver tests verified a rejected playlist can progress from direct playback through the phone to one embedded session. They also covered forced routes, protection errors, startup timeout, owner checks, duplicate commands and omission of watch URLs from receipts and saved queue data.
 - The Chromium test loaded local fixtures on distinct intercepted HTTPS origins. It checked a real canvas-backed video, pause, play, volume, unmute, a removed iframe, an obstructed player, competing players and scrolling. A WebView without document-start support has a pointer fallback for other origins.
 - On an Android 10 x86 emulator, the TV app opened a controlled page with a same-origin frame and a three-second silent video. The receiver reported playback, unmuted the element, paused, sought to 1,300 ms and resumed. Switching to the full page and back preserved playback. Android PixelCopy captured visible color bars during playback, pause, full-page view and refocus. Back returned to the receiver. A separate phone instrumentation run tapped the picker, Embedded player, Show full page, Pause and +10. A simulated receiver verified the command values and unchanged target ID.
-- Temporary MP4 tests covered byte identity, HTTP range delivery, cancellation, cleanup, quotas and invalid responses. Locally generated H.264 files with and without AAC exercised normal and fast-start layouts. The cache rejected fragmented MP4.
+- Temporary MP4 tests covered byte identity, HTTP range delivery, cancellation, cleanup, quotas and invalid responses. Cache-limit tests checked decimal GB conversion beyond 2 GB and preserved an active file when the limit was reduced. The settings dialog still needs a device check. Locally generated H.264 files with and without AAC exercised normal and fast-start layouts. The cache rejected fragmented MP4.
 
 The emulator runs exercised each app separately. Live site compatibility, physical TV rendering, cross-origin controls on Android System WebView and end-to-end cached playback between two real devices still need device testing. See [acceptance checks](docs/acceptance.md#embedded-player-and-explicit-cache).
 

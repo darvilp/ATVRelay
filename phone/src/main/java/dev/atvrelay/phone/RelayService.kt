@@ -126,7 +126,7 @@ class RelayService : Service() {
             context.stopService(Intent(context, RelayService::class.java))
         }
         internal suspend fun open(context: Context, peer: Peer, file: ChosenFile?, source: Video?, ask: Boolean,
-                                  cacheProgress: ((Long, Long) -> Unit)? = null): RelayTicket {
+                                  cacheLimit: CacheLimit, cacheProgress: ((Long, Long) -> Unit)? = null): RelayTicket {
             check((source == null) != (file == null))
             var cached: File? = null
             var ticket: RelayTicket? = null
@@ -139,7 +139,7 @@ class RelayService : Service() {
                         val video = source?.takeIf { !ask && canCacheVideo(it) }
                             ?: throw BadSource("Choose an HTTPS MP4 or M4V file to cache.")
                         val request = relayRequest(video, video.url.toHttpUrl()).header("Accept-Encoding", "identity").build()
-                        cached = PhoneCache.download(context.cacheDir, cacheProgress) { onCall -> safeGet(request, onCall) }
+                        cached = PhoneCache.download(context.cacheDir, cacheLimit, cacheProgress) { onCall -> safeGet(request, onCall) }
                         ensureActive()
                     }
                     context.startForegroundService(Intent(context, RelayService::class.java))
