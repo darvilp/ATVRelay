@@ -10,8 +10,8 @@ android {
         applicationId = "dev.atvrelay.tv"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.1.8-dev"
+        versionCode = 10
+        versionName = "0.1.9-dev"
     }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

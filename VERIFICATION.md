@@ -1,6 +1,10 @@
 # ATVRelay build verification
 
-## Unreleased embedded player and phone cache
+## 0.1.9-dev
+
+Both apps use version code 10. Update both devices for embedded playback and the new player controls. The release workflow verifies signing and the public update feed separately.
+
+### Embedded player and phone cache
 
 Both apps built in debug and unsigned release configurations. All 82 tests passed across phone (42), protocol (13) and TV (27), including the loopback HTTP/HTTPS integration run. Both runtime dependency inventories and debug APK audits passed.
 

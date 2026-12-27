@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.1.9-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.9-dev)
 
 - Add **Embedded player** to Videos, the queue and automatic recovery. Show the original page when a single player cannot be identified. Paired phones can disable automatic page sharing in Settings.
 - Add **Try another player** to the phone remote. Switch eligible routes and players in place. Control supported HTML video or use the pointer and full page when the site needs interaction.

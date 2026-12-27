@@ -56,7 +56,7 @@ History saves eligible HTTPS page titles and addresses. It skips detected stream
 
 Start at a site in **Browse**, navigate to a video, press Play on the page if needed, then choose **Videos**. Only use sources you have permission to play. **Automatic** prefers direct TV access. A supported session-dependent source can use the phone. Only the selected media is available over the relay. Keep the phone reachable until playback ends.
 
-### Embedded playback and recovery in the next build
+### Embedded playback and recovery in 0.1.9-dev
 
 Update both apps to use these controls. With **Playback route** and **Player** set to **Automatic**, the phone can include the original watch page in a cast. The TV tries native playback first, uses the phone for a source or playlist failure when available, then tries the site's own player. It can also switch from ExoPlayer to mpv for a compatible file with a decoder failure. A protected-content error stops playback. Pick **Direct only**, **Through phone only** or **Ask before relay** to keep the site out of recovery.
 
