@@ -358,6 +358,11 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
                         }
                     }
                     receive(target, result)
+                    if (command == "site" && target == peer && result.optString("player") == "site") {
+                        pauseAfterCast = "site"
+                        sheet = null
+                        tab = Tab.Remote
+                    }
                     if (command == "remove") {
                         undo = id
                         viewModelScope.launch { delay(7500); if (undo == id) undo = "" }

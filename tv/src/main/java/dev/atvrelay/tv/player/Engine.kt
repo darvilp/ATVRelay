@@ -111,9 +111,9 @@ internal fun exoFailure(code: Int, status: Int?, adaptive: Boolean): Pair<Failur
     }
     // Parser and HTTP exception messages can contain a signed URL or response body.
     val detail = when {
-        kind == Failure.MANIFEST_INVALID -> "Invalid playlist (3002). Reload the page and send the video again."
+        kind == Failure.MANIFEST_INVALID -> "Invalid playlist (3002). Try Videos → Play page on TV on the phone."
         status == 415 -> "Expected media but received another format (415). Refresh the link."
-        status == 422 -> "Cannot use this playlist (422). Try a different source."
+        status == 422 -> "Cannot use this playlist (422). Try Videos → Play page on TV on the phone."
         status != null -> "Media request failed (HTTP $status)"
         code == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED -> "Unsupported playlist (3004). Try a different source."
         code in 6000..6999 -> "Protected playback is unavailable"

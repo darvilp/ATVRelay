@@ -88,6 +88,12 @@ internal fun RemoteScreen(m: PhoneModel) {
             return@Column
         }
         val supported = s.optBoolean("dpad")
+        if (supported && s.optString("player") == "site") {
+            Heading("Site player")
+            Hint("Move the pointer with the arrows. OK taps. Move past the top or bottom to scroll. Back leaves fullscreen or closes the page.")
+            Dpad(m::navigate)
+            return@Column
+        }
         var showPad by remember(m.peer?.pin) { mutableStateOf(id.isEmpty()) }
         if (id.isEmpty()) Heading("Remote")
         else if (supported) SingleChoiceSegmentedButtonRow(full) {

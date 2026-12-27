@@ -26,6 +26,8 @@ class WebTest {
         override val dispatcher=Dispatchers.IO.limitedParallelism(1)
         private val state=obj("current" to "","queue" to JSONArray(),"busy" to false,"busyDefault" to "queue",
             "player" to "exo","route" to "direct","duration" to 50000,"volume" to 32,"position" to 1200)
+        var siteOpens=0
+        override fun openSite(url:okhttp3.HttpUrl) { siteOpens++ }
         var plays=0
         var installs=0
         val navigation=mutableListOf<DpadKey>()
@@ -89,6 +91,7 @@ class WebTest {
                 if(!p.waitFor(140,TimeUnit.SECONDS)) p.destroyForcibly()
                 assertEquals(p.inputStream.bufferedReader().readText(),0,p.exitValue())
                 assertEquals(1,host.approvals)
+                assertEquals(1,host.siteOpens)
                 assertEquals(DpadKey.entries.toList(),host.navigation)
                 assertEquals(1,host.plays)
                 assertEquals(1,host.installs)

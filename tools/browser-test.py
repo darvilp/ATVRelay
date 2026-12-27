@@ -44,6 +44,14 @@ assert grant['code']==code and grant['token']
 assert native('poll',poll)['token']==native('pair',request)['token']==grant['token']
 state=native('state',token=grant['token'])
 assert 'queue' in state and state['dpad'] and not state['current']
+assert state['sitePlayer']
+site={'command':'site','operationId':'page-open-test','value':'https://video.example/watch?episode=2'}
+for invalid in ('file:///private','http://video.example/','https://192.168.1.1/','https://user:secret@video.example/'):
+    native('control',dict(site,value=invalid),grant['token'],status=400)
+result=native('control',site,grant['token'])
+assert site['value'] not in json.dumps(result)
+native('control',site,grant['token']) # lost response must not reload the page
+native('control',dict(site,value='https://video.example/other'),grant['token'],status=409)
 def button_command(value):
     return {'command':'dpad','operationId':'tap-test-'+str(value),'value':value}
 for value in ['up','down','left','right','ok','back']:
@@ -77,7 +85,9 @@ with sync_playwright() as pw:
         const state = await (await fetch('/v1/state',{headers})).json();
         const result = await fetch('/v1/control',{headers,method:'POST',
             body:JSON.stringify({operationId:'guest-button',command:'dpad',value:'ok'})});
-        return !state.dpad && result.status===403;
+        const site = await fetch('/v1/control',{headers,method:'POST',
+            body:JSON.stringify({operationId:'guest-site',command:'site',value:'https://video.example/'})});
+        return !state.dpad && result.status===403 && !state.sitePlayer && site.status===403;
     }''')
     if os.environ.get('ATV_CAPTURE_DIR'):
         folder=Path(os.environ['ATV_CAPTURE_DIR'])

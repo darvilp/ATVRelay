@@ -56,6 +56,10 @@ History saves eligible HTTPS page titles and addresses. It skips detected stream
 
 Start at a site in **Browse**, navigate to a video, press Play on the page if needed, then choose **Videos**. Only use sources you have permission to play. **Automatic** prefers direct TV access. A supported session-dependent source can use the phone. Only the selected media is available over the relay. Keep the phone reachable until playback ends.
 
+In matching unreleased builds, choose **Videos → Play page on TV** if a site plays on the phone but its playlist fails on TV, or if Videos is empty. Use the D-pad on either device to move the pointer. Press OK to tap, move past the top or bottom to scroll, and press Back to exit fullscreen or close the page. If necessary, choose a server and press Play on the TV page.
+
+This option opens the original HTTPS page directly in Android System WebView on the TV. The paired phone sends the complete page address, including its query, without phone cookies or request headers. Only open sites you trust. The site can store its own data on the TV. Page playback takes over immediately and leaves the native queue intact. It has no native seek, track, resume or queue integration. Some players require a newer WebView, a separate sign-in or browser capabilities the TV lacks.
+
 Starting with the **0.1.2-dev** phone build, tap a row in **Videos** to select it or long-press to copy its complete stream URL. This works without a paired TV. The URL may contain a temporary access token. The clipboard excludes request headers and cookies.
 
 From Android Share, choose streaming for a seekable video or explicitly copy it to Inbox. Press Up on the TV for controls, Down for Up Next and Back to close a panel or save position. ExoPlayer supports adaptive streams. mpv is an additional built-in engine for supported single files. External players take over control after launch.

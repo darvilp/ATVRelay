@@ -6,6 +6,14 @@
 
 Include both **Media3/ExoPlayer** and **mpv** in the first TV release. The TV keeps one queue, one current item and one playback position across built-in engines. Automatically switch engines on a recoverable playback failure, briefly explain the switch and allow a per-video override. External players are launch only. They never start as an automatic recovery step.
 
+## Direct page playback
+
+A paired phone can explicitly open the current watch page in the TV’s WebView. This is a separate foreground action for sites whose own player is needed. A discovered URL may return a successful HTTP response without containing a standard playlist. Relaying such a response unchanged does not make it playable.
+
+The phone sends a single page address over the authenticated control channel. The TV de-duplicates the command, stops native playback and keeps its queue. No automatic switch sends browsing history or cookies to the TV. Only the site controls its media, subtitles and quality. D-pad gestures remain inside the app. Back closes fullscreen first and then the page. Leaving the receiver closes the page.
+
+Limit the initial page to public HTTPS, keep top-level navigation on the chosen host and check intercepted requests for public DNS results. WebView owns its network connections and storage. These checks do not constitute a network sandbox. Deny popups, file and content access, downloads, permission requests and custom schemes. Do not expose a JavaScript bridge or feed the page’s internal data to another player.
+
 ## What the user sees
 
 Put **Default player** on the TV. Offer **Automatic** initially, **ExoPlayer**, **mpv**, **Ask each time** and compatible installed players by name. Let the TV and authenticated remotes override the choice for one video without changing the default. An explicit per-video engine choice stays in effect until the user changes it or selects **Automatic**. Only offer apps the TV identifies as media handlers. A remote cannot supply an arbitrary Android intent or package.

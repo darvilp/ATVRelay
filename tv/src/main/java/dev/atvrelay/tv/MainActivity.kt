@@ -45,6 +45,17 @@ internal class Tv(val activity:MainActivity) : Receiver {
     var external by mutableStateOf(prefs.getString("external","")!!)
     val navigation=TvNavigation(activity)
     val playback=Playback(activity)
+    var site by mutableStateOf<okhttp3.HttpUrl?>(null)
+        private set
+    fun closeSite() { site=null }
+    override fun openSite(url:okhttp3.HttpUrl) {
+        if (installerBusy || !activity.hasWindowFocus() || !active)
+            fail(409,"Return to ATVRelay on the TV and try again.")
+        if (site==url) return
+        playback.background()
+        site=url
+        changed()
+    }
     override val inbox=Inbox(activity.filesDir)
     val installer=Installer(this)
     override val access=Access(prefs.all.filterKeys { it.startsWith("trust.") }.mapKeys { it.key.drop(6) }.mapValues { it.value.toString() },
@@ -166,18 +177,33 @@ internal class Tv(val activity:MainActivity) : Receiver {
         runner=null
         access.end()
         unpublish()
+        closeSite()
         playback.background()
     }
     fun release() { installer.detach(); playback.release(); scope.cancel() }
     override fun changed() { tick++ }
     override fun asset(name:String)=activity.assets.open(name).use { it.readBytes() }
-    override fun snapshot()=playback.state().put("busyDefault",busy).put("playerDefault",engine)
+    override fun snapshot()=playback.state().put("busyDefault",busy).put("playerDefault",engine).apply {
+        if (site!=null) {
+            // Never advertise the watch URL, site session or a native player left on pause.
+            put("current","").put("title","Site player").put("player","site").put("route","direct")
+            put("busy",true).put("playing",false).put("volume",-1).put("message","")
+            put("position",0).put("duration",0).put("seekable",false)
+            put("supportsDirect",false).put("supportsRelay",false).put("needsPhone",false)
+        }
+    }
     override fun navigate(key:DpadKey) {
-        if (installerBusy || !playback.visible && access.pending.isNotEmpty())
+        if (installerBusy || (site==null && !playback.visible && access.pending.isNotEmpty()))
             fail(409,"Use the TV remote for this prompt.")
         navigation.press(key)
     }
-    override fun control(command:JSONObject) { playback.command(command); changed() }
+    override fun control(command:JSONObject) {
+        if (site!=null && command.optString("command") !in setOf("up","down","first","remove","clear","undo","start"))
+            fail(409,"Use the D-pad for the site player.")
+        playback.command(command)
+        if (playback.visible) closeSite()
+        changed()
+    }
     override fun dispatch(e:Entry,item:JSONObject) {
         when(val action=item.optString("action")) {
             in plays -> {
@@ -226,11 +252,12 @@ internal class Tv(val activity:MainActivity) : Receiver {
             if (engine=="external") item.put("externalPackage",external)
         }
         playback.submit(item)
+        if (playback.visible) closeSite()
     }
     override fun uploaded(e:Entry) {
         announce("Received · "+e.title)
         if(e.action=="install" && e.apk) {
-            if (active && !playback.visible && !installerBusy && activity.hasWindowFocus()) installer.start(e)
+            if (active && site==null && !playback.visible && !installerBusy && activity.hasWindowFocus()) installer.start(e)
             else inbox.update(e,"waiting","Open Inbox on TV to install")
         }
         changed()
@@ -250,7 +277,7 @@ internal class Tv(val activity:MainActivity) : Receiver {
         announce("Downloading…")
     }
     fun open(e:Entry,requested:Boolean=false) {
-        if (requested && (playback.visible || installerBusy)) {
+        if (requested && (site!=null || playback.visible || installerBusy)) {
             inbox.update(e,"waiting","Open from Inbox on TV")
             return
         }

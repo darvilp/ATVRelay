@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Choose **Browse → Videos → Play page on TV** on a paired phone to open the original site directly in the TV’s WebView. Use either D-pad to operate the site’s own player. This also works when Videos has no candidates.
+
 - Explain ExoPlayer error 3002 as an invalid playlist. Automatic can try an available phone relay once. Ask before relay waits for confirmation and Direct only stays direct.
 - Stop retrying rejected playlists as if the phone were offline. Keep the selected video’s playback options when its browser request details arrive late. Accept a UTF-8 byte order mark on HLS playlists.
 

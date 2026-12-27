@@ -337,11 +337,31 @@ private fun Options(choice: Choice, change: (Choice)->Unit) {
     if(choice.video.kind=="DASH") Hint("Live DASH requires Direct. Through phone supports clear, static presentations.")
 }
 
+@Composable
+private fun SiteAction(m: PhoneModel, b: Browser, source: Video?) {
+    val page = b.watchPage ?: return
+    if (!b.visible || source != null && source.page != page.toString()) return
+    if (!m.connected) {
+        if (source == null) Action("Choose TV", full) { m.sheet = Sheet.Devices }
+        return
+    }
+    if (!m.state.optBoolean("sitePlayer")) {
+        Hint("Update ATVRelay on the TV to play the original page.")
+        return
+    }
+    Action("Play page on TV", full, enabled = m.able) {
+        if (page == b.watchPage && b.visible) m.control("site", page.toString(), id = "")
+    }
+    Hint("Open ${page.host} directly on TV and use the D-pad. Sends the page URL without phone cookies." +
+        if (m.busy) " Replaces current playback." else "")
+}
+
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun VideoSheet(m: PhoneModel,b: Browser) {
     if (m.videos.isEmpty()) {
         Hint("Tap Play on the page to find videos. Some sites, protected players and blob-only streams are unsupported.")
+        SiteAction(m,b,null)
         Action("Open in browser",full) { b.external() }
         return
     }
@@ -381,6 +401,7 @@ internal fun VideoSheet(m: PhoneModel,b: Browser) {
     }
     Options(selected) { m.choice=it }
     PlaybackActions(m,selected)
+    SiteAction(m,b,selected.video)
     if (m.uploading) LinearProgressIndicator(modifier=full)
 }
 

@@ -27,6 +27,19 @@ class PolicyTest {
         assertTrue(publicAddress(InetAddress.getByName("8.8.8.8")))
         assertTrue(publicAddress(InetAddress.getByName("2606:4700:4700::1111")))
     }
+    @Test fun sitePlayerOnlyAcceptsHttpsWebPages() {
+        val page="https://video.example/watch?ep=2&lang=sub#player"
+        assertEquals(page,sitePage(page).toString())
+        for (input in listOf("http://video.example/", "https://video.example:8845/",
+            "https://user:pass@video.example/", "https://@video.example/", "https://video.example/ line",
+            "https://localhost/", "https://router.local/", "https://tv.home.arpa/", "https://tv.lan/",
+            "https://[::1]/", "https://127.0.0.1/", "https://0x7f000001/", "https://127.1/",
+            "https://video.example/" + "a".repeat(8200), "intent://video.example/", "file:///private",
+            "javascript:alert(1)", "data:text/html,ok", "https://single/")) {
+            assertNull(input.take(50),sitePage(input))
+        }
+    }
+
     @Test fun rejectBeforeOpeningSocket() {
         for (url in listOf("https://127.0.0.1", "https://[::1]/", "https://192.168.1.1/", "http://example.test/")) {
             val error=runCatching { safeGet(Request.Builder().url(url).build()).close() }.exceptionOrNull()

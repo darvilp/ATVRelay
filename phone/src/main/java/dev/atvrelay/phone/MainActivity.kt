@@ -195,6 +195,9 @@ private fun Sender(m: PhoneModel, b: Browser) {
     }
     LaunchedEffect(m.messageId) { delay(5000); m.notice = "" }
     LaunchedEffect(m.foreground, b.visible, m.tab) {
+        if (b.visible && m.foreground) {
+            if (m.tab == Tab.Browse) b.resume() else b.pause()
+        }
         while (m.foreground && b.visible && m.tab == Tab.Browse) { b.inspect(); delay(1350) }
     }
     val gradient = Brush.linearGradient(listOf(Color(0xff0c1a28),Color(0xff113c44),Night), end = Offset(1180f,1900f))
@@ -256,7 +259,8 @@ private fun Sender(m: PhoneModel, b: Browser) {
                         Text(m.state.optString("title"), fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
                         Hint("${routeName(m.state.optString("route"))} · ${m.queue.size} in queue")
                     }
-                    PausePlay(m)
+                    if (m.state.optString("player") == "site") Text("D-pad", color=Mint)
+                    else PausePlay(m)
                 }
             }
             HorizontalDivider(color=Border)

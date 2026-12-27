@@ -1,5 +1,13 @@
 # ATVRelay build verification
 
+## Unreleased site player
+
+Debug and unsigned release builds succeeded for phone and TV. All 64 local tests passed. The receiver integration test paired a client over HTTPS, checked that only a paired client can open a page, rejected unsafe addresses and confirmed that replaying the same operation launches once. The site URL stayed out of the command response. Both debug APKs passed the package audit.
+
+A browser check at 960 × 540 loaded a watch page with an embedded player. The site requested child playlists after fetching a master that was unusable by the native HLS parser. Media was blocked during that check. That verifies page and playlist loading only.
+
+A temporary instrumentation test ran a development TV build on an Android 10 x86 emulator with WebView 74. It opened the site player through the receiver, then supplied an offline page with a cross-origin iframe and a silent synthetic 160 × 90 WebM video. The first run sent OK before the frame was ready. The rerun waited for the embedded page to signal readiness. The receiver’s D-pad moved the pointer and started fullscreen playback. The video reported 0.82 and 2.52 seconds with playback active. Back exited fullscreen, then closed the page and returned to Ready. The test used a fixture WebView client and the receiver’s key handler. It did not exercise live site networking, a physical phone or TV, or background cleanup. The final lifecycle and browser-dialog changes were checked by rebuilding and running local tests.
+
 ## Unreleased playlist handling
 
 The Media3 1.8.0 HLS parser classified synthetic HTML and a playlist with no usable tags as malformed manifests (3002). A local check passed simulated HTTP errors to both the default Media3 load policy and the TV’s policy. At the second load failure the default returned a one-second delay for 415, 422 and 503. The TV stopped for 415 and 422 and kept the delay for 503.

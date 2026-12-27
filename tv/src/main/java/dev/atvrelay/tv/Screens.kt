@@ -84,7 +84,9 @@ private val curve=RoundedCornerShape(13.dp)
         val pending=remember(tick) { tv.access.pending.firstOrNull() }
         val cleanup=remember(tick) { tv.list.firstOrNull { it.data.optBoolean("cleanup") } }
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xff102d37),Color(0xff0a1928),Color(0xff08141e))))) {
-            if (tv.playback.visible) tv.playback.Screen()
+            val site=tv.site
+            if (site!=null) key(site) { SiteScreen(site,tv) }
+            else if (tv.playback.visible) tv.playback.Screen()
             else {
                 var last by remember { mutableStateOf("Inbox") }
                 BackHandler(tv.screen!="Home") { tv.screen="Home" }
@@ -125,7 +127,7 @@ private val curve=RoundedCornerShape(13.dp)
                     }
                 }
             }
-            val info=if(tv.playback.visible && pending!=null) "Connection pending · "+pending.name else tv.notice
+            val info=if((tv.playback.visible || site!=null) && pending!=null) "Connection pending · "+pending.name else tv.notice
             if(info.isNotEmpty()) Text(info,color=Color.White,fontSize=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis,
                 modifier=Modifier.align(Alignment.TopCenter).padding(top=18.dp).background(ink,curve).padding(10.dp))
         }

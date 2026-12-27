@@ -36,6 +36,8 @@ internal class Browser(private val activity: MainActivity, private val model: Ph
     @Volatile private var generation = 0
     @Volatile private var page = ""
     private var captured = linkedMapOf<String, Video>()
+    var watchPage by mutableStateOf<okhttp3.HttpUrl?>(null)
+        private set
     var address by mutableStateOf("")
     var title by mutableStateOf("")
     var visible by mutableStateOf(false)
@@ -153,6 +155,7 @@ internal class Browser(private val activity: MainActivity, private val model: Ph
     private fun reset(url: String) {
         generation++
         page = url
+        watchPage = dev.atvrelay.protocol.sitePage(url)?.takeIf { it.mediaKind() == null }
         if (url != "about:blank") address = url
         captured.clear()
         model.videos = emptyList()

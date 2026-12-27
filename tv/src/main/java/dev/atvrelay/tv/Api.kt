@@ -20,6 +20,7 @@ internal interface Receiver {
     fun snapshot():JSONObject
     fun control(command:JSONObject)
     fun navigate(key:DpadKey)
+    fun openSite(url:okhttp3.HttpUrl)
     fun dispatch(e:Entry,item:JSONObject)
     fun changed()
     fun uploaded(e:Entry)
@@ -119,7 +120,12 @@ internal class Api(private val tv:Receiver,private val address:String, private v
                             val digest=body.toString().digest()
                             if (key in commands && commands[key]!=digest) fail(409,"Conflicting command")
                             if (key !in commands) {
-                                if (body.optString("command")=="dpad") {
+                                if (body.optString("command")=="site") {
+                                    if (!secure || !client.trusted) fail(403,"Pair a phone to open a site")
+                                    val url=sitePage(body.opt("value") as? String ?: "")
+                                        ?: fail(400,"Choose a public HTTPS page.")
+                                    tv.openSite(url)
+                                } else if (body.optString("command")=="dpad") {
                                     if (!secure || !client.trusted) fail(403,"Pair a phone to navigate")
                                     val button=DpadKey.entries.find { it.wire==body.opt("value") }
                                         ?: fail(400,"Unknown D-pad button")
