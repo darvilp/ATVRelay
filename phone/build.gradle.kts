@@ -10,8 +10,8 @@ android {
         applicationId = "dev.atvrelay.phone"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.1.5-dev"
+        versionCode = 7
+        versionName = "0.1.6-dev"
     }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

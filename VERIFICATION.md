@@ -1,6 +1,10 @@
 # ATVRelay build verification
 
-## Unreleased phone history
+## 0.1.6-dev
+
+Both apps use version code 7. This release adds recent pages on the phone. The TV app has no functional changes.
+
+### Phone history
 
 The debug and unsigned release phone builds succeeded. All 19 phone tests passed, including bounds, recency, URL filtering, saved data recovery and the order of WebView error callbacks.
 

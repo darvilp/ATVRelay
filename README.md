@@ -46,7 +46,7 @@ Navigation works inside ATVRelay. Use the physical remote for approval prompts, 
 
 ## Recent pages on the phone
 
-In the unreleased phone build, **Browse → Recent pages** shows the four most recent pages below Favorite sites. Tap a page to reopen it or **Show all** for up to 20 distinct pages. The list stays on the phone between launches. Opening Browse does not reload a site automatically.
+Starting with 0.1.6-dev, **Browse → Recent pages** shows the four most recent pages below Favorite sites. Tap a page to reopen it or **Show all** for up to 20 distinct pages. The list stays on the phone between launches. Opening Browse does not reload a site automatically.
 
 Use the × beside a page to remove it. Choose **Clear** to remove the list and keep favorites, sign-ins and TV pairings. Turn off **Settings → Remember recent pages** to clear the list and stop saving visits. **Clear website data** also removes recent pages and signs you out.
 

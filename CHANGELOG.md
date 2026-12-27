@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.1.6-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.6-dev)
 
 - Reopen recent web pages from Browse on the phone. Keep up to 20 pages between launches. Remove one, clear the list or turn off **Remember recent pages** in Settings.
 
