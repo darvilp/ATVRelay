@@ -1,9 +1,8 @@
 # Changelog
 
-## Unreleased
+## [0.1.8-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.8-dev)
 
-- Choose **Browse → Videos → Play page on TV** on a paired phone to open the original site directly in the TV’s WebView. Use either D-pad to operate the site’s own player. This also works when Videos has no candidates.
-
+- Choose **Browse → Videos → Play page on TV** on a paired phone to open the original site directly in the TV’s WebView. Use either D-pad to operate the site’s own player. The option is available even when Videos is empty. Update both apps to use it.
 - Explain ExoPlayer error 3002 as an invalid playlist. Automatic can try an available phone relay once. Ask before relay waits for confirmation and Direct only stays direct.
 - Stop retrying rejected playlists as if the phone were offline. Keep the selected video’s playback options when its browser request details arrive late. Accept a UTF-8 byte order mark on HLS playlists.
 
