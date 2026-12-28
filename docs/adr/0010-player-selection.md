@@ -14,7 +14,7 @@ Give source failures one phone attempt when appropriate. A decoder failure can u
 
 Keep the top page loaded in one foreground WebView. Measure a single dominant visible video or fullscreen-capable frame and clip the Android view to its bounds. Restore the page if identification is ambiguous. Ask the site's ordinary HTML video for playback state and apply a fixed set of controls. AndroidX WebKit document-start support lets participating frames operate their own video through a parent-child message channel. Older WebViews can control top-level and same-origin video. The script has no native bridge, no network hooks and no access to app credentials. Preserve D-pad access when controls are unavailable. Advance the queue only after observing playback and a finite end. The site owns its own account, quality and track controls.
 
-An optional phone cache covers unstable upstream delivery of complete MP4 files. Require a user choice, bounded size, app-private storage, cleanup and ordinary authenticated range delivery. A copy of an unusable manifest cannot substitute for the site's player.
+The explicit phone cache starts a single grant once playback can safely begin. For MP4, validate track metadata before the final media box, advertise the full length, and block readers at the written boundary. For finite MPEG-TS HLS, publish a local manifest containing only relative segment identifiers and validated timing tags. Only complete segments become readable. Keep the storage budget, private files, cancellation and authentication of the existing relay. See [phone relay](0006-phone-relay.md).
 
 ## Direct page playback
 

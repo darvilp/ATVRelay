@@ -167,12 +167,13 @@ class PhoneCacheTest {
             val first = client.newCall(request)
             val current = client.newCall(request)
             val worker = launch(Dispatchers.IO) {
-                PhoneCache.download(temp.root, CacheLimit.DEFAULT, { done, total ->
-                    if ((done == total) == cancelOnComplete) cancel()
-                }) { observe ->
+                val session = CacheSession(temp.root, Video(url, "Clip", "MP4"), CacheLimit.DEFAULT, true) { _, observe ->
                     observe(first)
                     observe(current)
                     response()
+                }
+                session.prepare { update ->
+                    if ((update.done == update.total) == cancelOnComplete) cancel()
                 }
                 fail("Cancelled cache must not transfer ownership")
             }

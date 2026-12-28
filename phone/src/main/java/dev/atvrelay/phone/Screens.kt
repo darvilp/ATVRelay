@@ -288,6 +288,18 @@ private fun CacheLimitSetting(m: PhoneModel) {
 }
 
 @Composable
+private fun WaitForDownload(wait: Boolean, change: (Boolean) -> Unit) {
+    Row(full.toggleable(wait, role = Role.Switch, onValueChange = change),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text("Wait for complete download")
+            Hint("Applies to Cache on phone. Turn on for unreliable connections. Otherwise playback starts when buffered, or waits if the file requires it.")
+        }
+        Switch(checked = wait, onCheckedChange = null)
+    }
+}
+
+@Composable
 internal fun Settings(m: PhoneModel, b: Browser) {
     val activity = requireNotNull(LocalActivity.current)
     var confirm by remember { mutableStateOf(false) }
@@ -307,6 +319,7 @@ internal fun Settings(m: PhoneModel, b: Browser) {
         Switch(checked = m.automaticPage, onCheckedChange = null)
     }
     CacheLimitSetting(m)
+    WaitForDownload(m.waitForComplete, m::saveWaitForComplete)
     Action("Stop phone streaming",full) { RelayService.stopAll(activity);m.alert("Phone streaming stopped.") }
     HorizontalDivider(color=Border)
     Row(full.toggleable(b.rememberPages, role = Role.Switch, onValueChange = b::rememberVisits),
@@ -371,20 +384,22 @@ private fun Options(m: PhoneModel, choice: Choice, change: (Choice)->Unit) {
     val methods = buildMap {
         putAll(routes)
         if (supportsPage && page != null) put("embedded", "Embedded player")
-        if (canCacheVideo(choice.video)) put("cache", "Cache on phone first")
+        if (canCacheVideo(choice.video)) put("cache", "Cache on phone")
     }
     MenuChoice("Playback route", choice.route, methods) {
-        val player = if (it == "embedded" || it in setOf("phone","cache") && choice.player == "external") "auto"
-            else choice.player
-        change(choice.copy(route=it,player=player))
+        change(choice.switchRoute(it))
     }
     if (choice.route == "embedded") {
         Hint("Open ${page?.host.orEmpty()} on TV and focus its player. Use the site's own quality and subtitle controls. Sends the page URL without phone cookies.")
         return
     }
-    if (choice.route == "cache")
-        Hint("Download this MP4 before playing it through the phone. Keep this app open while it downloads. The shared cache limit is ${m.cacheLimit.gb} GB. Downloads may use mobile data.")
-    val available = if (choice.route in setOf("phone","cache")) players - "external" else players
+    if (choice.route == "cache") {
+        WaitForDownload(choice.waitForComplete ?: m.waitForComplete) { change(choice.copy(waitForComplete = it)) }
+        if (choice.video.kind == "HLS")
+            Hint("Caches one quality of a finite, unencrypted MPEG-TS playlist. Live streams and separate audio playlists need Through phone.")
+        Hint("Keep this app open until sent and the phone connected during playback. Shared cache limit ${m.cacheLimit.gb} GB. Downloads may use mobile data.")
+    }
+    val available = choice.availablePlayers()
     MenuChoice("Player",choice.player,available + ("ask" to "Ask on TV")) { change(choice.copy(player=it)) }
     if (choice.pageForTv(supportsPage, m.automaticPage) != null)
         Hint("Direct → through phone → embedded player. Shares the page URL with this TV, without phone cookies.")

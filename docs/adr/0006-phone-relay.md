@@ -11,7 +11,7 @@ Treat the two connections independently. For example, a phone may have a local W
 
 ## One reader on the TV, two sources on the phone
 
-Let the TV request the data it needs. The phone supplies the original encoded bytes. The TV buffers, decodes, selects tracks, handles the remote and owns the queue. No phone screen capture, second decoder, transcoding or full download before playback.
+Let the TV request the data it needs. The phone supplies the original encoded bytes. The TV buffers, decodes, selects tracks, handles the remote and owns the queue. Ordinary streaming uses no phone screen capture, second decoder, transcoding or full download before playback.
 
 ~~~text
 Control     Phone ── play item, route, metadata ──▶ TV receiver
@@ -57,3 +57,11 @@ Start with the same synthetic seekable MP4 via Android Share and an authorized H
 Finish streaming a phone file and disconnect. Verify there is no saved copy on TV. Explicitly copy the same file, disconnect and play it offline. With a reachable TV and a phone that supports simultaneous routes, change just the internet connection to cellular. Verify no extra prompt or duplicate playback. Separately drop the local link while cellular stays available. Confirm the TV enters recovery and the phone never exposes the relay on the cellular interface.
 
 Then test nested HLS with audio, captions, redirected playlists, expiry and live updates. Add DASH relay only after template and timeline tests pass. Verify that an unrelated device cannot read the stream, credentials never reach another origin and phone-only playback never contacts the site from TV. These checks are planned. No Android relay or physical TV result is claimed.
+
+## Explicit phone cache
+
+**Cache on phone** is opt-in per item. The app prepares the initial buffer while visible, then hands the writer and temporary file to the existing foreground relay grant. Playback and background filling share the same reservation. Stop, expiry, failed preparation and revocation cancel the writer and retire the file. The TV never receives origin links or a filesystem path for this route.
+
+- For clear, known-length MP4/M4V with a validated prefix and one final media extent, estimate 12 seconds from movie duration and payload size. Use 2 MiB when duration is unavailable. For other accepted layouts, finish verification before starting playback. A forward seek beyond the written prefix can fetch a separate range with a strong ETag. Require the same final URL, validator, exact range and identity encoding. Keep the sequential download authoritative if the server declines. Seek requests may consume extra data.
+- For a finite clear MPEG-TS playlist, choose one rendition and store complete segments in one file with an in-memory offset index. A seek promotes a pending segment without starting a duplicate fetch. Charge each segment to the shared limit before writing. Reject encrypted, live, multipart and unsupported manifests. Keep the regular relay available separately.
+- Honor **Wait for complete download** for either format. A video-specific choice overrides the saved setting. A failed download never submits a second item or silently switches to an uncached origin.

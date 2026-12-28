@@ -10,9 +10,7 @@ import android.os.SystemClock
 import android.webkit.CookieManager
 import dev.atvrelay.protocol.*
 import java.io.ByteArrayInputStream
-import java.io.File
 import java.io.FileInputStream
-import java.io.FileNotFoundException
 import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -35,7 +33,7 @@ internal data class ChosenFile(val uri: Uri, val name: String, val length: Long,
 internal data class RelayTicket(val token: String, val json: JSONObject)
 private data class Child(val url: HttpUrl, val playlist: Boolean, val dash: Boolean = false)
 private class Grant(val file: ChosenFile?, val web: Video?, val peer: Peer, @Volatile var allowed: Boolean,
-                    val cached: File?) {
+                    val cached: CacheSession?) {
     val token = UUID.randomUUID().toString()
     val start = SystemClock.elapsedRealtime()
     @Volatile var itemId = ""
@@ -47,14 +45,14 @@ private class Grant(val file: ChosenFile?, val web: Video?, val peer: Peer, @Vol
     val paths = LinkedHashMap<Child, String>()
     val templates = ConcurrentHashMap<String, DashPattern>()
     val root = when {
-        cached != null -> newPath("video.mp4")
+        cached != null -> cached.root
         web == null -> newPath(file?.name.orEmpty())
         else -> register(web.url.toHttpUrl(), web.kind == "HLS", web.kind == "DASH")
     }
 
     fun close() {
         streams.forEach { runCatching { it.close() } }
-        cached?.let(PhoneCache::discard)
+        cached?.close()
     }
 
     fun dashPath(pattern: DashPattern): String {
@@ -111,6 +109,8 @@ class RelayService : Service() {
         private val preparing = ConcurrentHashMap.newKeySet<Job>()
         internal fun inUse() = active?.grants?.isNotEmpty() == true
         internal fun owns(id: String) = id.isNotBlank() && active?.grants?.values?.any { it.itemId == id } == true
+        internal fun cacheStatus(id: String) =
+            active?.grants?.values?.firstOrNull { id.isNotBlank() && it.itemId == id }?.cached?.status
         internal fun approve(id: String) {
             active?.grants?.values?.firstOrNull { it.itemId == id && id.isNotBlank() }?.allowed = true
         }
@@ -126,20 +126,22 @@ class RelayService : Service() {
             context.stopService(Intent(context, RelayService::class.java))
         }
         internal suspend fun open(context: Context, peer: Peer, file: ChosenFile?, source: Video?, ask: Boolean,
-                                  cacheLimit: CacheLimit, cacheProgress: ((Long, Long) -> Unit)? = null): RelayTicket {
+                                  cacheLimit: CacheLimit, waitForComplete: Boolean, quality: Int?,
+                                  cacheProgress: ((CacheProgress) -> Unit)?): RelayTicket {
             check((source == null) != (file == null))
-            var cached: File? = null
+            var cached: CacheSession? = null
             var ticket: RelayTicket? = null
             val job = currentCoroutineContext().job
             if (cacheProgress != null) preparing.add(job)
             try {
                 return withContext(Dispatchers.IO) {
-                    // Cache before starting the service so a slow download cannot trip its idle timeout.
+                    // Only the initial buffer (or explicit full download) belongs to the send.
+                    // The foreground service owns the rest for as long as the grant is valid.
                     if (cacheProgress != null) {
                         val video = source?.takeIf { !ask && canCacheVideo(it) }
-                            ?: throw BadSource("Choose an HTTPS MP4 or M4V file to cache.")
-                        val request = relayRequest(video, video.url.toHttpUrl()).header("Accept-Encoding", "identity").build()
-                        cached = PhoneCache.download(context.cacheDir, cacheLimit, cacheProgress) { onCall -> safeGet(request, onCall) }
+                            ?: throw BadSource("Choose an HTTPS MP4, M4V or HLS video to cache.")
+                        cached = CacheSession(context.cacheDir, video, cacheLimit, waitForComplete, quality)
+                        cached!!.prepare(cacheProgress)
                         ensureActive()
                     }
                     context.startForegroundService(Intent(context, RelayService::class.java))
@@ -156,7 +158,7 @@ class RelayService : Service() {
             } catch (failure: Throwable) {
                 // Cancellation can also win the dispatch back to the UI after grant creation.
                 val opened = ticket
-                if (opened != null) revoke(opened.token) else cached?.let(PhoneCache::discard)
+                if (opened != null) revoke(opened.token) else cached?.close()
                 throw failure
             } finally {
                 if (cacheProgress != null) preparing.remove(job)
@@ -247,7 +249,7 @@ class RelayService : Service() {
         CoroutineScope(Dispatchers.IO).launch { item.close() }
     }
 
-    private fun openGrant(peer: Peer, file: ChosenFile?, video: Video?, ask: Boolean, cached: File?): RelayTicket {
+    private fun openGrant(peer: Peer, file: ChosenFile?, video: Video?, ask: Boolean, cached: CacheSession?): RelayTicket {
         val ip = lanIp(this)
         if (ip.isEmpty()) throw BadSource("Connect the phone to the TV network.")
         if (file != null) {
@@ -299,9 +301,8 @@ class RelayService : Service() {
         var opened = false
         try {
             val result = when {
-                g.cached != null && req.path == g.root -> try {
-                    relayFileResponse(FileInputStream(g.cached), g.cached.length(), "video/mp4", req.range)
-                } catch (_: FileNotFoundException) { return empty(410) }
+                g.cached != null && g.child(req.path) == null ->
+                    g.cached.response(req.path, req.range) ?: return empty(404)
                 g.file != null && req.path == g.root -> readFile(g.file, req.range)
                 g.web != null -> readWeb(g, g.child(req.path) ?: return empty(404), req.range)
                 else -> return empty(404)
@@ -367,31 +368,37 @@ internal fun relayRequest(video: Video, url: HttpUrl): Request.Builder {
 }
 
 internal fun relayFileResponse(stream: FileInputStream, length: Long, mime: String, range: String): RelayResponse {
-    val part = byteRange(range.ifBlank { null }, length)
-    if (part == null) {
-        stream.close()
-        return empty(416, mapOf("Content-Range" to "bytes */$length"))
-    }
-    try {
-        stream.channel.position(part.first)
-        val headers = mutableMapOf("Accept-Ranges" to "bytes")
-        if (range.isNotEmpty()) headers["Content-Range"] = "bytes ${part.first}-${part.last}/$length"
-        return RelayResponse(if (range.isEmpty()) 200 else 206, mime, part.last - part.first + 1,
-            object : java.io.FilterInputStream(stream) {
-                var remaining = part.last - part.first + 1
-                override fun read(b: ByteArray, off: Int, len: Int): Int {
-                    if (remaining == 0L) return -1
-                    return super.read(b, off, minOf(len.toLong(), remaining).toInt()).also { if (it > 0) remaining -= it }
-                }
-                override fun read(): Int {
-                    if (remaining == 0L) return -1
-                    return super.read().also { if (it >= 0) remaining-- }
-                }
-            }, headers)
+    return try {
+        rangedResponse(length, mime, range) { stream.apply { channel.position(it.first) } }
+            .also { if (it.status == 416) stream.close() }
     } catch (e: Throwable) {
         stream.close()
         throw e
     }
+}
+
+// Ranges always refer to the complete resource, never the current length of a growing file.
+internal fun rangedResponse(
+    length: Long, mime: String, range: String, open: (LongRange) -> InputStream
+): RelayResponse {
+    val part = byteRange(range.ifBlank { null }, length)
+        ?: return empty(416, mapOf("Content-Range" to "bytes */$length"))
+    val headers = mutableMapOf("Accept-Ranges" to "bytes")
+    if (range.isNotEmpty()) headers["Content-Range"] = "bytes ${part.first}-${part.last}/$length"
+    val count = part.last - part.first + 1
+    return RelayResponse(if (range.isEmpty()) 200 else 206, mime, count,
+        object : java.io.FilterInputStream(open(part)) {
+            var remaining = count
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (len == 0) return 0
+                if (remaining == 0L) return -1
+                return super.read(b, off, minOf(len.toLong(), remaining).toInt()).also { if (it > 0) remaining -= it }
+            }
+            override fun read(): Int {
+                if (remaining == 0L) return -1
+                return super.read().also { if (it >= 0) remaining-- }
+            }
+        }, headers)
 }
 
 private fun empty(status: Int, headers: Map<String, String> = emptyMap()) =

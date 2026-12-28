@@ -48,7 +48,8 @@ internal fun mediaClient(relay: Relay?): OkHttpClient {
     val origin = relay.url.toHttpUrl()
     require(origin.isHttps && isLan(origin.host) && origin.port == 8846)
     require(relay.token.isNotEmpty() && relay.token.all { it.code in 33..126 })
-    return pinnedClient(relay.pin).newBuilder().readTimeout(10, TimeUnit.SECONDS)
+    // A cache seek may need to wait for the phone to finish downloading a segment.
+    return pinnedClient(relay.pin).newBuilder().readTimeout(if (relay.cached) 36 else 10, TimeUnit.SECONDS)
         .addInterceptor { chain ->
             val u = chain.request().url
             if (!u.isHttps || u.host != origin.host || u.port != origin.port ||

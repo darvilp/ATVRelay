@@ -1,5 +1,13 @@
 # ATVRelay build verification
 
+## Unreleased progressive phone cache
+
+Both apps built in debug and unsigned release configurations. The two dependency inventories and both debug APK audits passed. All 92 repository tests passed across phone (52), protocol (13) and TV (27), including the Chromium transfer test. The updater test used the saved 0.1.9-dev release feed.
+
+- Controlled phone tests held an MP4 response open after the startup buffer. They checked reads across the moving boundary, full-length range headers, suffix and forward seeks, changed validators, early EOF, cancellation and complete-file fallback. Playlist tests checked quality selection, seek priority, opaque segment names, quota failure after startup, and refusal of live, encrypted, private and unsupported resources.
+- A separate loopback experiment used a locally generated 24-second H.264 clip with silent AAC. A temporary HTTP harness served the phone cache reader to FFmpeg. With the fast-start MP4 stalled at 2 MiB and HLS stalled before segment four of six, the client decoded 12 frames from each. The MP4 with metadata at the end waited for completion. After the source resumed, all 576 decoded video frames from each path matched the original frame checksums.
+- The loopback experiment covers the cache reader. It does not exercise Android foreground service transitions, real-device HTTPS playback, live websites or the Hisense. See the [device checks](docs/acceptance.md#embedded-player-and-explicit-cache).
+
 ## 0.1.9-dev
 
 Both apps use version code 10. Update both devices for embedded playback and the new player controls. The release workflow verifies signing and the public update feed separately.

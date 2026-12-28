@@ -377,7 +377,7 @@ private fun Controls(p: Playback, controls: List<Choice>, cursor: Int, preview: 
     val selectedEngine = when (p.engineName) { "mpv" -> "mpv"; else -> "ExoPlayer" }
     val route = when (p.route) {
         "local" -> "Saved on TV"
-        "phone" -> if (p.active?.relay?.cached == true) "Cached on phone" else "Through phone"
+        "phone" -> if (p.active?.relay?.cached == true) "Phone cache" else "Through phone"
         else -> "Direct"
     }
     val quality = p.engine?.tracks?.firstOrNull { it.type == "quality" && it.selected }?.label

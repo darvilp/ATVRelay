@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 internal fun routeName(route: String, cached: Boolean = false) = when(route) {
-    "phone" -> if (cached) "Cached on phone" else "Through phone"
+    "phone" -> if (cached) "Phone cache" else "Through phone"
     "local" -> "Saved on TV"
     "embedded" -> "Embedded player"
     else -> "Direct"
@@ -45,6 +45,9 @@ private fun ActiveTitle(m: PhoneModel) {
         quality?.optString("label")).filter(String::isNotBlank)
     Heading(s.optString("title").take(100),24)
     Hint(detail.joinToString(" · "))
+    if (s.optBoolean("cached")) RelayService.cacheStatus(m.current)?.let {
+        Hint(it.collectAsState().value)
+    }
     if (s.optString("message").isNotEmpty()) Hint(s.optString("message"),color=Mint)
 }
 

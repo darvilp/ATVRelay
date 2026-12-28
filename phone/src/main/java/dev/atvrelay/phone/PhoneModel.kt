@@ -29,7 +29,20 @@ internal enum class Sheet { Devices, Settings, Videos, Tracks, Options, Methods,
 internal val routes = linkedMapOf("auto" to "Automatic", "ask" to "Ask before relay", "direct" to "Direct only", "phone" to "Through phone only")
 internal val players = linkedMapOf("auto" to "Automatic", "exo" to "ExoPlayer", "mpv" to "mpv", "external" to "External player")
 internal data class Choice(val video: Video, val player: String, val route: String,
-    val subtitle: String = video.subtitle, val quality: String = "", val audio: String = "", val captions: String = "")
+    val subtitle: String = video.subtitle, val quality: String = "", val audio: String = "", val captions: String = "",
+    val waitForComplete: Boolean? = null)
+
+internal fun Choice.availablePlayers() = when {
+    route == "cache" && video.kind == "HLS" -> players - "external" - "mpv"
+    route in setOf("cache", "phone") -> players - "external"
+    else -> players
+}
+
+internal fun Choice.switchRoute(next: String): Choice {
+    val updated = copy(route = next)
+    return if (next == "embedded" || player != "ask" && player !in updated.availablePlayers())
+        updated.copy(player = "auto") else updated
+}
 
 // WebView can supply the actual request after the user has opened Videos.
 // Keep their playback choices but use the current request for that page and URL.
@@ -95,6 +108,14 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
     fun saveCacheLimit(limit: CacheLimit) {
         cacheLimit = limit
         prefs.edit().putString("videoCacheGB", limit.gb).apply()
+    }
+
+    var waitForComplete by mutableStateOf(prefs.getBoolean("waitForComplete", false))
+        private set
+
+    fun saveWaitForComplete(value: Boolean) {
+        waitForComplete = value
+        prefs.edit().putBoolean("waitForComplete", value).apply()
     }
 
     var cacheSize by mutableLongStateOf(0L)
@@ -459,7 +480,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
         }
         val cache = playback && choice?.route == "cache"
         if (cache && (source == null || !canCacheVideo(source) || choice?.player == "external")) {
-            alert("Choose an HTTPS MP4 and a built-in player to cache on this phone.")
+            alert("Choose an HTTPS MP4, M4V or HLS video and a built-in player to cache on this phone.")
             return
         }
         val linkText = source?.url ?: input.trim()
@@ -503,17 +524,18 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
             val relay = if (playback && route != "direct" && choice?.player != "external" &&
                 (local != null || source != null && (source.page.isNotEmpty() || route == "phone"))) {
                 try {
-                    val progress: ((Long, Long) -> Unit)? = if (!cache) null else {
+                    val progress: ((CacheProgress) -> Unit)? = if (!cache) null else {
                         preparingCache = true
                         progressLabel = "Caching on phone…"
-                        { bytes: Long, total: Long ->
-                            cacheSize = total
-                            transferred = bytes
-                            progressLabel = "Caching on phone · ${bytes * 100 / total}%"
+                        { update: CacheProgress ->
+                            cacheSize = update.total
+                            transferred = update.done
+                            progressLabel = update.label
                         }
                     }
                     RelayService.open(app, tv, local, source?.copy(subtitle = choice?.subtitle.orEmpty()),
-                        route == "ask", cacheLimit, progress)
+                        route == "ask", cacheLimit, choice?.waitForComplete ?: waitForComplete,
+                        choice?.quality?.toIntOrNull(), progress)
                 }
                 catch (e: Exception) {
                     if (route == "phone" || e is CancellationException) throw e

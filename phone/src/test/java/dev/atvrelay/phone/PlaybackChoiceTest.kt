@@ -20,6 +20,19 @@ class PlaybackChoiceTest {
             assertNull(automatic.copy(video=video.copy(page=page)).pageForTv(true,true))
     }
 
+    @Test fun cacheUsesSupportedPlayersAndKeepsAnItemOverrideOnRefresh() {
+        val choice = automatic.copy(player = "mpv").switchRoute("cache")
+        assertTrue(canCacheVideo(choice.video))
+        assertEquals("auto", choice.player)
+        assertEquals(setOf("auto", "exo"), choice.availablePlayers().keys)
+        assertNull(choice.waitForComplete)
+        val override = choice.copy(waitForComplete = true)
+        assertEquals(true, override.refreshed(listOf(video.copy(seconds = 60)))?.waitForComplete)
+        val mp4 = automatic.copy(video = Video("https://media.example/file.mp4", "Example", "MP4"), player = "external")
+        assertEquals("auto", mp4.switchRoute("cache").player)
+        assertTrue("mpv" in mp4.switchRoute("cache").availablePlayers())
+    }
+
     @Test fun pickerListsOnlyAvailableCombinations() {
         assertEquals(listOf("auto","direct/exo","phone/exo","embedded"),
             playbackChoices(direct=true, relay=true, page=true, mpv=false).keys.toList())
