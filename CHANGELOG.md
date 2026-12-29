@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.1.10-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.10-dev)
 
 - **Cache on phone** can start playback while the phone downloads a fast-start MP4, M4V or eligible on-demand HLS playlist. See progress on Remote and seek within the cache.
 - Use **Wait for complete download** for one video or make it the default in phone Settings. MP4s that need tail metadata wait automatically.

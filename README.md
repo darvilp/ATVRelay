@@ -66,7 +66,7 @@ Update both apps to use these controls. With **Playback route** and **Player** s
 - Play, pause, mute, position, speed and seeking depend on the site's HTML video and the TV WebView. Use the site for tracks, subtitles and quality. An unrecognized player stays in page view. Use Skip when the site handles the end of a video itself. Switching players can lose position. Resend the page if the TV process restarts.
 - **Settings → Allow embedded player in Automatic** controls sharing the full watch URL, including query parameters, with the paired TV. This is on by default. The TV uses its own site session. Phone cookies and headers stay on the phone. Only send trusted sites.
 
-### Cache on phone (next build)
+### Cache on phone in 0.1.10-dev
 
 Choose **Playback route → Cache on phone** in Videos or Send. Keep ATVRelay visible until the item is sent. The phone then continues downloading while you watch. Stay connected to the TV and check **Remote** for progress. This route can use mobile data and downloads the whole video even if you pause. The Automatic route never starts a cache download.
 

@@ -1,6 +1,10 @@
 # ATVRelay build verification
 
-## Unreleased progressive phone cache
+## 0.1.10-dev
+
+Both apps use version code 11. Update both devices for progressive caching and longer waits on cache seeks. The release workflow separately checks signing and the published update feed.
+
+### Progressive phone cache
 
 Both apps built in debug and unsigned release configurations. The two dependency inventories and both debug APK audits passed. All 92 repository tests passed across phone (52), protocol (13) and TV (27), including the Chromium transfer test. The updater test used the saved 0.1.9-dev release feed.
 
