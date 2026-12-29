@@ -1,5 +1,28 @@
 # ATVRelay build verification
 
+## Unreleased · Automatic phone cache
+
+All 101 repository tests passed (56 phone, 32 TV, 13 protocol), including the Chromium receiver and embedded-player checks and the 0.1.10-dev update fixture. Both apps built in debug and unsigned release configurations. The dependency inventories and debug APK audits passed.
+
+The provider check used public, unencrypted test media. No accounts, production watch pages or third-party media files are included in the repository. The phone's detection and relay functions processed the downloaded manifests, selected child playlists and media URLs. These checks start at the media request, after browser navigation.
+
+| Provider | Sample | What was checked |
+| --- | --- | --- |
+| Apple | [BipBop](https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8) and [advanced BipBop](https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8) | Both HLS masters and children rewrote successfully. Cache checks used the basic media playlist. |
+| Mux | [x36xhzz](https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8) and [test_001](https://test-streams.mux.dev/test_001/stream.m3u8) | Both HLS masters rewrote and selected a cacheable variant under a 234p ceiling. The second sample exposed a rejection of the legacy `EXT-X-ALLOW-CACHE:YES` tag. The parser now honors YES, rejects NO and still rejects HTTP `no-store`. |
+| Google Shaka | Angel One [DASH](https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd) and [HLS](https://storage.googleapis.com/shaka-demo-assets/angel-one-hls/hls.m3u8) | Manifest rewriting and 144p video samples. DASH and fragmented MP4 HLS skip phone caching. |
+| MDN | [Flower](https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4) | The MP4 matched the source byte for byte after relay and phone caching. |
+
+A temporary JVM test used a pinned HTTPS relay with a temporary identity, the receiver cache client and phone cache sessions. It held the third segment of each short MPEG-TS replay until the receiver requested completion. The first two were readable beforehand. Each segment was fetched once. Preparation returned 202 then 200, completion returned 202 then 204, and cancellation returned 204. MDN completed during preparation. Unexpected paths, query strings and nonempty POSTs returned 403.
+
+A separate loopback HTTP adapter let FFmpeg read the relay responses for the three MPEG-TS samples, MDN, and both Google samples. The first 12 decoded video frames matched between relay and cache for each of the four cacheable samples. This short test used selected renditions and shortened media playlists. It does not establish full-episode playback, audio sync, or live-site compatibility. The [acceptance checklist](docs/acceptance.md) covers paired devices, Stop and remote overrides.
+
+On a software-only Android 10 x86 emulator, an instrumentation runner submitted items to the debug receiver and hosted a pinned relay with the phone cache code in the same emulator. It replayed the downloaded samples with shortened manifests and monitored the current item ID, active output and advancing position. ExoPlayer produced output on Mux MPEG-TS HLS and Google fragmented MP4 HLS. The first run failed to establish playback for MDN, Google DASH or the two forced cache cases. The device logged a TLS handshake timeout and a System UI stall. The runner bypassed pairing, the phone UI and live site navigation. Physical TV playback remains unverified.
+
+A repeat used a smaller emulator display and first exercised the local HTTPS handler. The initial POST took 8.8 seconds and the next took 0.95 seconds. The receiver kept its normal timeouts. MDN then played through the relay. After deliberately failing Direct and returning 422 from the ordinary relay, both Mux cases reached active ExoPlayer output with segment three still blocked. For Apple BipBop the runner also returned 422 on the progressive read and released the final segment only after `/cache/finish`. The TV waited for 204 and then produced output on the same queue ID on both attempts.
+
+The first shortened DASH fixture retained an empty adaptation set after removing unused qualities. Media3 rejected it while creating a track group. Removing that empty group from the fixture made both repeat attempts pass. The TV read bytes 0–1071 and 1072–82253 and showed advancing output. No DASH parser change was required. These checks cover startup only. Device performance will vary.
+
 ## 0.1.10-dev
 
 Both apps use version code 11. Update both devices for progressive caching and longer waits on cache seeks. The release workflow separately checks signing and the published update feed.

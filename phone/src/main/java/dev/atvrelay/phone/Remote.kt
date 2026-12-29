@@ -121,6 +121,7 @@ internal fun RemoteScreen(m: PhoneModel) {
         Hint(when {
             !m.busy -> "Resume"
             embedded && !canControl -> "Site controls"
+            s.optBoolean("preparingCache") -> "Preparing phone cache"
             !canControl -> "Playback needs attention"
             s.optBoolean("playing") -> "Now playing"
             else -> "Playback"
@@ -150,7 +151,8 @@ internal fun RemoteScreen(m: PhoneModel) {
                 Action("Start over",Modifier.weight(1f)){m.control("restart")}
             }
         } else if (!canControl && !embedded) {
-            Action("Retry",full) { m.control("retry",id=id) }
+            if (s.optBoolean("preparingCache")) LinearProgressIndicator(modifier = full)
+            else Action("Retry",full) { m.control("retry",id=id) }
             if (m.queue.isNotEmpty()) Action("Skip to next",full) { m.control("next",id=id) }
         } else if (canControl) key(id,s.optString("player")) {
             var drag by remember { mutableStateOf<Float?>(null) }
@@ -250,6 +252,7 @@ internal fun MethodPicker(m: PhoneModel) {
     val choices = playbackChoices(s.optBoolean("supportsDirect"),relay,page,s.optBoolean("supportsMpv"))
     Hint("Switch this video only. The queue and your defaults stay the same.")
     if ("auto" in choices) Hint(listOfNotNull("Direct", "through phone".takeIf { relay },
+        "phone cache".takeIf { relay && s.optBoolean("supportsCache") },
         "embedded player".takeIf { page }).joinToString(" → ", prefix = "Automatic uses "))
     choices.forEach { (key,label) ->
         Action(if (current == key) "$label · Retry" else label, full) {

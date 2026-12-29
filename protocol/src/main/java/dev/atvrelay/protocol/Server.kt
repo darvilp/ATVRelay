@@ -105,8 +105,10 @@ class RelayServer(context:Context, host:String, port:Int, handler:(RelayRequest)
             route("/{path...}") {
                 handle {
                     val req = call.request
+                    val cacheCommand = req.httpMethod == HttpMethod.Post && req.uri in cacheCommands &&
+                        req.contentLength() == 0L && req.headers["Transfer-Encoding"] == null
                     if (req.local.remoteAddress.let { !isLan(it) } || req.headers["Host"] != "$host:$port" ||
-                        req.headers["Origin"] != null || req.httpMethod !in listOf(HttpMethod.Get,HttpMethod.Head)) {
+                        req.headers["Origin"] != null || (!cacheCommand && req.httpMethod !in listOf(HttpMethod.Get,HttpMethod.Head))) {
                         call.respond(HttpStatusCode.Forbidden)
                         return@handle
                     }

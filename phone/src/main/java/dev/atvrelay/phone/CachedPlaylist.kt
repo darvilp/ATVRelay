@@ -33,7 +33,7 @@ internal fun cachePlaylist(maxHeight: Int?, load: (HttpUrl) -> Response, source:
         val input = lines.iterator()
         while (input.hasNext()) {
             val line = input.next()
-            if (line == "#EXT-X-INDEPENDENT-SEGMENTS" || line.startsWith("#EXT-X-VERSION:")) continue
+            if (line == "#EXT-X-ALLOW-CACHE:YES" || line == "#EXT-X-INDEPENDENT-SEGMENTS" || line.startsWith("#EXT-X-VERSION:")) continue
             if (!line.startsWith("#EXT-X-STREAM-INF:") || !input.hasNext() ||
                 Regex("""(?:^|,)\s*(AUDIO|VIDEO|SUBTITLES)=""").containsMatchIn(line.substringAfter(':'))) unsupportedPlaylist()
             val attrs = line.substringAfter(':')
@@ -61,7 +61,8 @@ internal fun cachePlaylist(maxHeight: Int?, load: (HttpUrl) -> Response, source:
                 pending = line.substringAfter(':').substringBefore(',').trim()
                 if (!pending.matches(Regex("""\d{1,6}(?:\.\d{1,12})?""")) || pending.toDouble() <= 0) unsupportedPlaylist()
             }
-            line == "#EXT-X-KEY:METHOD=NONE" -> Unit
+            line == "#EXT-X-KEY:METHOD=NONE" || line == "#EXT-X-ALLOW-CACHE:YES" -> Unit
+            line == "#EXT-X-ALLOW-CACHE:NO" -> throw BadSource("This site disallows caching.")
             line == "#EXT-X-INDEPENDENT-SEGMENTS" || line == "#EXT-X-DISCONTINUITY" ||
                 line == "#EXT-X-PLAYLIST-TYPE:VOD" || line == "#EXT-X-ENDLIST" || timing.matches(line) -> {
                 if (line.startsWith("#EXT-X-TARGETDURATION:")) target = true

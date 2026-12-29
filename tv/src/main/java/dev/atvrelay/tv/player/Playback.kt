@@ -26,6 +26,10 @@ import java.io.DataInputStream
 import java.util.concurrent.Executors
 import org.json.JSONObject
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /** Main-thread authority shared by D-pad, MediaSession and authorized HTTP clients. */
 class Playback(private val activity: ComponentActivity) {
@@ -39,6 +43,12 @@ class Playback(private val activity: ComponentActivity) {
     private val media = SessionBridge(this)
     private var generation = 0L
     private var startup: StartupGuard? = null
+    private var cacheStage by mutableStateOf(CacheStage.NONE)
+    private var cacheControl: CacheControl? = null
+    private var cacheJob: Job? = null
+    internal val preparingCache get() = cacheStage == CacheStage.BUFFERING || cacheStage == CacheStage.WAITING
+    internal val usingCache get() = viaPhone && (active?.relay?.cached == true || preparingCache ||
+        cacheStage == CacheStage.PROGRESSIVE || cacheStage == CacheStage.COMPLETE)
     private var switched = false
     private var retryDeadline = 0L
     private var retryNumber = 0
@@ -49,7 +59,7 @@ class Playback(private val activity: ComponentActivity) {
     private var speed = 1f
     private var attenuation = 100
     private var noticeDeadline = 0L
-    private var priorPlaying = false
+    private var keepingAwake = false
     private var healthySince = 0L
 
     var visible by mutableStateOf(false)
@@ -67,7 +77,7 @@ class Playback(private val activity: ComponentActivity) {
     internal val position get() = engine?.position ?: active?.position ?: 0L
     internal val duration get() = engine?.duration ?: 0L
     internal val playing get() = engine?.playing == true
-    internal val busy get() = visible && active != null && (engine != null || !showQueue)
+    internal val busy get() = visible && active != null && (engine != null || preparingCache || !showQueue)
     internal val route get() = when {
         engine is EmbeddedEngine || active?.route == "embedded" -> "embedded"
         active?.local == true -> "local"
@@ -105,9 +115,10 @@ class Playback(private val activity: ComponentActivity) {
                     retryNumber = 0
                 }
             } else healthySince = 0
-            if (playing != priorPlaying) {
-                priorPlaying = playing
-                if (playing) activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            val keepAwake = playing || preparingCache
+            if (keepAwake != keepingAwake) {
+                keepingAwake = keepAwake
+                if (keepAwake) activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
             media.refresh()
@@ -173,6 +184,7 @@ class Playback(private val activity: ComponentActivity) {
     private fun halt() {
         save()
         detach()
+        retireCache()
         needsPhone = false
         retryDeadline = 0
         retryNumber = 0
@@ -182,13 +194,15 @@ class Playback(private val activity: ComponentActivity) {
 
     private fun detach() {
         generation++
+        cacheJob?.cancel()
+        cacheJob = null
         startup = null
         val old = engine
         engine = null
         old?.release()
         media.disconnect()
         activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        priorPlaying = false
+        keepingAwake = false
         healthySince = 0
     }
 
@@ -205,13 +219,17 @@ class Playback(private val activity: ComponentActivity) {
     }
 
     private fun launch(request: String, notice: String = "") {
-        val e = active ?: return
+        val original = active ?: return
+        // Keep the original relay on the queue entry for manual overrides and Retry.
+        val e = if (usingCache && cacheControl != null && request != "embedded")
+            original.copy(relay = original.relay!!.forCache()) else original
         noticeDeadline = 0
         message = ""
         val embedded = request == "embedded"
         if (embedded) {
             if (!e.canEmbed) return errorState("Open Videos on your phone and send the page again.")
             viaPhone = false
+            retireCache()
             record(Event.EMBEDDED)
         } else if (e.local && !File(e.path).isFile) return errorState("File unavailable. Send it again.")
         if (!viaPhone && !e.local && e.url.isBlank() && e.route == "ask" && e.relay != null) {
@@ -252,7 +270,7 @@ class Playback(private val activity: ComponentActivity) {
                 else -> ExoEngine(activity, e, viaPhone, events, !paused)
             }
             engine = current
-            if (e.automaticPage && !embedded) startup = StartupGuard()
+            if ((e.automaticPage || e.automaticCache) && !embedded) startup = StartupGuard()
             current.start()
             if (speed != 1f) current.speed(speed)
             if (audio.isVolumeFixed) current.volume(attenuation / 100f)
@@ -272,7 +290,7 @@ class Playback(private val activity: ComponentActivity) {
         val e = active ?: return
         val name = engineName
         record(kind.event)
-        val recovery = recover(e, name, viaPhone, kind, switched)
+        val recovery = recover(e, name, viaPhone, kind, switched, cacheStage)
         if (name != "embedded" && playing) paused = false
         save()
         detach()
@@ -285,6 +303,8 @@ class Playback(private val activity: ComponentActivity) {
                 viaPhone = true
                 launch(name, "Playing through phone · source unavailable on TV")
             }
+            Recovery.START_CACHE -> prepareCache(name, false)
+            Recovery.FINISH_CACHE -> prepareCache(name, true)
             Recovery.SWITCH_EMBEDDED -> launch("embedded", "Trying the original page on TV")
             Recovery.ASK -> {
                 needsPhone = true
@@ -294,8 +314,12 @@ class Playback(private val activity: ComponentActivity) {
                 val now = SystemClock.elapsedRealtime()
                 if (retryDeadline == 0L) retryDeadline = now + 30_000
                 if (now >= retryDeadline || ++retryNumber > 3) {
-                    if (e.automaticPage) launch("embedded", "Phone unavailable · trying the original page")
-                    else showProblem("Phone unavailable. Reconnect, then Retry or Skip.")
+                    when (recover(e, name, viaPhone, kind, switched, cacheStage, retriesExhausted = true)) {
+                        Recovery.START_CACHE -> prepareCache(name, false)
+                        Recovery.FINISH_CACHE -> prepareCache(name, true)
+                        Recovery.SWITCH_EMBEDDED -> launch("embedded", "Phone unavailable · trying the original page")
+                        else -> showProblem("Phone unavailable. Reconnect, then Retry or Skip.")
+                    }
                     return
                 }
                 val expected = generation
@@ -304,7 +328,44 @@ class Playback(private val activity: ComponentActivity) {
                     if (generation == expected) launch(name)
                 }, 1500L * retryNumber)
             }
-            Recovery.STOP -> showProblem(reason)
+            Recovery.STOP -> {
+                retireCache()
+                showProblem(reason)
+            }
+        }
+    }
+
+    private fun retireCache() {
+        cacheStage = CacheStage.NONE
+        val control = cacheControl ?: return
+        cacheControl = null
+        // Best effort. The phone also retires the grant when this item stops.
+        CoroutineScope(Dispatchers.IO).launch { runCatching { control.cancel() } }
+    }
+
+    private fun prepareCache(player: String, full: Boolean) {
+        val entry = active ?: return
+        val expected = generation
+        val control = cacheControl ?: CacheControl(requireNotNull(entry.relay)).also { cacheControl = it }
+        cacheStage = if (full) CacheStage.WAITING else CacheStage.BUFFERING
+        retryDeadline = 0
+        retryNumber = 0
+        showProblem(if (full) "Waiting for the full download on your phone…" else "Buffering on your phone…")
+        cacheJob = CoroutineScope(Dispatchers.Main).launch {
+            val result = try { control.await(full) } catch (_: Exception) { CacheStage.FAILED }
+            if (expected != generation || active?.id != entry.id) return@launch
+            cacheJob = null
+            cacheStage = result
+            when (result) {
+                CacheStage.PROGRESSIVE -> launch(player, "Playing while the phone downloads")
+                CacheStage.COMPLETE -> launch(player, "Playing the complete phone download")
+                CacheStage.WAITING -> prepareCache(player, true)
+                else -> {
+                    retireCache()
+                    if (entry.automaticPage) launch("embedded", "Cache unavailable · trying the original page")
+                    else showProblem("Phone cache unavailable. Check the source and cache limit, then retry.")
+                }
+            }
         }
     }
 
@@ -408,7 +469,10 @@ class Playback(private val activity: ComponentActivity) {
         put("supportsMpv", active?.supportsMpv == true)
         put("supportsDirect", active?.url?.isNotEmpty() == true)
         put("supportsRelay", active?.relay != null)
-        put("cached", viaPhone && active?.relay?.cached == true)
+        put("cacheRecovery", true)
+        put("supportsCache", active?.automaticCache == true)
+        put("cached", usingCache)
+        put("preparingCache", preparingCache)
         put("live", engine?.live == true)
         put("seekable", engine?.seekable == true)
         put("needsPhone", needsPhone)

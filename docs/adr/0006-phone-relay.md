@@ -58,6 +58,12 @@ Finish streaming a phone file and disconnect. Verify there is no saved copy on T
 
 Then test nested HLS with audio, captions, redirected playlists, expiry and live updates. Add DASH relay only after template and timeline tests pass. Verify that an unrelated device cannot read the stream, credentials never reach another origin and phone-only playback never contacts the site from TV. These checks are planned. No Android relay or physical TV result is claimed.
 
+## Automatic recovery
+
+When both playback settings are Automatic, the paired phone can offer a dormant cache for an eligible item. The TV must advertise support and the phone user must leave **Allow caching in Automatic** enabled. Start no writer during direct playback or ordinary relay. After a recoverable relay failure the TV asks this same grant for a progressive cache. Wait for the existing writer if playback fails before completion. A transient I/O interruption can restart once in complete-download mode after cleanup. Refusal, an invalid source or the storage limit ends caching. Never download for a codec error, an explicit route or player choice, or a protected stream.
+
+The complete download is the last native route. If the phone supplied a watch page, the TV can then try the embedded player. Keep one queue entry and invalidate pending polls on Stop, Skip or a manual override. The explicit and automatic routes share the same cache format, limits and lifetime.
+
 ## Explicit phone cache
 
 **Cache on phone** is opt-in per item. The app prepares the initial buffer while visible, then hands the writer and temporary file to the existing foreground relay grant. Playback and background filling share the same reservation. Stop, expiry, failed preparation and revocation cancel the writer and retire the file. The TV never receives origin links or a filesystem path for this route.

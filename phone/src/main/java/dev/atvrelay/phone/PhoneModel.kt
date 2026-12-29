@@ -49,6 +49,9 @@ internal fun Choice.switchRoute(next: String): Choice {
 internal fun Choice.refreshed(sources: List<Video>): Choice? =
     sources.firstOrNull { it.url == video.url && it.page == video.page }?.let { copy(video = it) }
 
+internal fun Choice.offerCache(supported: Boolean, enabled: Boolean) =
+    supported && enabled && route == "auto" && player == "auto" && canCacheVideo(video)
+
 internal fun Choice.watchPage() = dev.atvrelay.protocol.sitePage(video.page)?.takeIf {
     it.mediaKind() == null && (video.page != video.url || video.kind == "Page")
 }
@@ -101,6 +104,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
     var transferred by mutableLongStateOf(0)
     var receipt by mutableStateOf<JSONObject?>(null)
     var retry by mutableStateOf<Submission?>(null)
+    var automaticCache by mutableStateOf(prefs.getBoolean("automaticCache", true))
     var automaticPage by mutableStateOf(prefs.getBoolean("automaticPage", true))
     var cacheLimit by mutableStateOf(CacheLimit.parse(prefs.getString("videoCacheGB", null)) ?: CacheLimit.DEFAULT)
         private set
@@ -479,6 +483,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
             return
         }
         val cache = playback && choice?.route == "cache"
+        val fallback = playback && choice?.offerCache(state.optBoolean("cacheRecovery"), automaticCache) == true
         if (cache && (source == null || !canCacheVideo(source) || choice?.player == "external")) {
             alert("Choose an HTTPS MP4, M4V or HLS video and a built-in player to cache on this phone.")
             return
@@ -522,7 +527,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
         begin(tv) {
             val route = body.optString("route")
             val relay = if (playback && route != "direct" && choice?.player != "external" &&
-                (local != null || source != null && (source.page.isNotEmpty() || route == "phone"))) {
+                (local != null || source != null && (source.page.isNotEmpty() || route == "phone" || fallback))) {
                 try {
                     val progress: ((CacheProgress) -> Unit)? = if (!cache) null else {
                         preparingCache = true
@@ -535,7 +540,7 @@ internal class PhoneModel(private val app: Application) : AndroidViewModel(app) 
                     }
                     RelayService.open(app, tv, local, source?.copy(subtitle = choice?.subtitle.orEmpty()),
                         route == "ask", cacheLimit, choice?.waitForComplete ?: waitForComplete,
-                        choice?.quality?.toIntOrNull(), progress)
+                        choice?.quality?.toIntOrNull(), fallback, progress)
                 }
                 catch (e: Exception) {
                     if (route == "phone" || e is CancellationException) throw e

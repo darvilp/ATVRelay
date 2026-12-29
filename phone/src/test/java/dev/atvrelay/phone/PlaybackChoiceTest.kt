@@ -33,6 +33,17 @@ class PlaybackChoiceTest {
         assertTrue("mpv" in mp4.switchRoute("cache").availablePlayers())
     }
 
+    @Test fun onlyEligibleAutomaticItemsOfferStorageToUpdatedReceivers() {
+        assertTrue(automatic.offerCache(true, true))
+        assertFalse(automatic.offerCache(false, true))
+        assertFalse(automatic.offerCache(true, false))
+        for (route in listOf("ask","direct","phone","cache","embedded"))
+            assertFalse(automatic.copy(route=route).offerCache(true,true))
+        for (player in listOf("ask","exo","mpv","external"))
+            assertFalse(automatic.copy(player=player).offerCache(true,true))
+        assertFalse(automatic.copy(video=video.copy(kind="DASH",url="https://example.org/a.mpd")).offerCache(true,true))
+    }
+
     @Test fun pickerListsOnlyAvailableCombinations() {
         assertEquals(listOf("auto","direct/exo","phone/exo","embedded"),
             playbackChoices(direct=true, relay=true, page=true, mpv=false).keys.toList())

@@ -293,7 +293,7 @@ private fun WaitForDownload(wait: Boolean, change: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text("Wait for complete download")
-            Hint("Applies to Cache on phone. Turn on for unreliable connections. Otherwise playback starts when buffered, or waits if the file requires it.")
+            Hint("For the manual Cache on phone route. Turn on for unreliable connections. Otherwise playback starts when buffered, or waits if the file requires it.")
         }
         Switch(checked = wait, onCheckedChange = null)
     }
@@ -317,6 +317,16 @@ internal fun Settings(m: PhoneModel, b: Browser) {
             Hint("Share the original page URL with your paired TV so it can open the site if native playback fails. No phone cookies are sent to the TV.")
         }
         Switch(checked = m.automaticPage, onCheckedChange = null)
+    }
+    Row(full.toggleable(m.automaticCache, role = Role.Switch, onValueChange = {
+        m.automaticCache = it
+        m.prefs.edit().putBoolean("automaticCache", it).apply()
+    }), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text("Allow caching in Automatic")
+            Hint("After streaming fails, the phone may download the whole video within the cache limit. This can use mobile data.")
+        }
+        Switch(checked = m.automaticCache, onCheckedChange = null)
     }
     CacheLimitSetting(m)
     WaitForDownload(m.waitForComplete, m::saveWaitForComplete)
@@ -352,7 +362,8 @@ private fun PlaybackActions(m: PhoneModel, source: Choice? = null, file: ChosenF
     val alerts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     fun requestStopControl() {
         if ((file != null || source?.route in setOf("phone","ask","cache") ||
-            (source?.route == "auto" && source.video.page.isNotBlank())) &&
+            (source?.route == "auto" && (source.video.page.isNotBlank() ||
+                source.offerCache(m.state.optBoolean("cacheRecovery"), m.automaticCache)))) &&
             android.os.Build.VERSION.SDK_INT >= 33 &&
             activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
             !m.prefs.getBoolean("askedNotifications",false)) {
@@ -401,8 +412,18 @@ private fun Options(m: PhoneModel, choice: Choice, change: (Choice)->Unit) {
     }
     val available = choice.availablePlayers()
     MenuChoice("Player",choice.player,available + ("ask" to "Ask on TV")) { change(choice.copy(player=it)) }
-    if (choice.pageForTv(supportsPage, m.automaticPage) != null)
-        Hint("Direct → through phone → embedded player. Shares the page URL with this TV, without phone cookies.")
+    val autoCache = choice.offerCache(m.state.optBoolean("cacheRecovery"), m.automaticCache)
+    val autoPage = choice.pageForTv(supportsPage, m.automaticPage) != null
+    if (autoCache || autoPage) {
+        Hint(buildString {
+            append("Direct → through phone")
+            if (autoCache) append(" → buffer on phone → wait for download")
+            if (autoPage) append(" → embedded player")
+            append(".")
+        })
+        if (autoCache) Hint("May download up to the shared ${m.cacheLimit.gb} GB limit, including over mobile data.")
+        if (autoPage) Hint("Shares the page URL with this TV, without phone cookies.")
+    }
 
     var expanded by remember { mutableStateOf(false) }
     Row(full.clickable { expanded=!expanded }.padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {

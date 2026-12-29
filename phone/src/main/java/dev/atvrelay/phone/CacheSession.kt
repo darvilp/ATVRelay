@@ -28,10 +28,13 @@ internal class CacheSession(
     private val limit: CacheLimit,
     private val waitForComplete: Boolean,
     private val quality: Int? = null,
+    private val base: String = "/media/${UUID.randomUUID()}/",
     private val fetch: CacheFetch = ::safeGet
 ) : Closeable {
     private val hls = video.kind == "HLS"
-    private val base = "/media/${UUID.randomUUID()}/"
+    fun retryInFull() = CacheSession(dir, video, limit, true, quality, base, fetch)
+    @Volatile var interrupted = false
+        private set
     val root = base + if (hls) "index.m3u8" else "video.mp4"
     val status = MutableStateFlow("Preparing video…")
     private val ready = CompletableDeferred<Unit>()
@@ -39,7 +42,11 @@ internal class CacheSession(
     @Volatile private var closed = false
     @Volatile private var failure: BadSource? = null
     @Volatile private var call: Call? = null
-    private var finished = false
+    @Volatile private var finished = false
+    val cleanedUp get() = finished && failed
+    @Volatile private var downloaded = false
+    val complete get() = downloaded && !failed
+    val failed get() = failure != null || closed
     private var file: File? = null
     private var notifyProgress: ((CacheProgress) -> Unit)? = null
     private var available = 0L
@@ -62,9 +69,11 @@ internal class CacheSession(
         val writer = CoroutineScope(Dispatchers.IO).launch {
             try {
                 if (hls) downloadPlaylist() else downloadMovie()
+                downloaded = true
                 status.value = "Download complete"
                 publish()
             } catch (e: Exception) {
+                interrupted = !closed && e is IOException && e !is BadSource
                 val problem = e as? BadSource ?: BadSource("Couldn't cache this video. Check phone storage and the connection to the site.")
                 failure = problem
                 status.value = problem.message.orEmpty()
@@ -73,10 +82,10 @@ internal class CacheSession(
                 notifyProgress = null
                 call = null
                 synchronized(gate) {
-                    finished = true
                     gate.notifyAll()
                     if (closed || failure != null) file?.let(PhoneCache::discard)
                     if (failure != null) seeks.forEach { it.cancel() }
+                    finished = true
                 }
             }
         }
@@ -153,7 +162,7 @@ internal class CacheSession(
                     available = done
                     gate.notifyAll()
                 }
-                if (!ready.isCompleted && done >= (startAt ?: total)) {
+                if (!ready.isCompleted && done < total && done >= (startAt ?: total)) {
                     file = growing
                     publish()
                 }

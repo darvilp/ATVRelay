@@ -1,6 +1,10 @@
 package dev.atvrelay.phone
 
+import dev.atvrelay.protocol.CACHE_BEGIN
+import dev.atvrelay.protocol.CACHE_FINISH
+import dev.atvrelay.protocol.CACHE_CANCEL
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.*
@@ -313,6 +317,88 @@ class CacheSessionTest {
                             else -> response(req, ts.copyOf(ts.size - 1))
                         }
                     }.prepare {}
+                }
+            }
+            clean()
+        }
+    }
+
+    private suspend fun AutomaticCache.poll(path: String): Int = withTimeout(4000) {
+        var code = command(path)
+        while (code == 202) { delay(10); code = command(path) }
+        code
+    }
+
+    @Test fun automaticIsLazyAndWaitsForTheSameWriterThroughTheLastByte() = runBlocking {
+        val stall = Stall(256 * 1024)
+        val calls = AtomicInteger()
+        val session = CacheSession(temp.root, movie, CacheLimit.DEFAULT, false) { req, _ ->
+            calls.incrementAndGet()
+            response(req, fast, stall = stall)
+        }
+        AutomaticCache(this, session).use { auto ->
+            assertEquals(409, auto.command(CACHE_FINISH))
+            assertNull(auto.read(session.root, ""))
+            assertEquals(0, calls.get())
+            assertEquals(200, auto.poll(CACHE_BEGIN))
+            stall.reached()
+            repeat(5) {
+                assertEquals(200, auto.command(CACHE_BEGIN))
+                assertEquals(202, auto.command(CACHE_FINISH))
+            }
+            val prefix = auto.read(session.root, "bytes=0-127")!!
+            assertArrayEquals(fast.copyOf(128), prefix.body.use { it.readBytes() })
+            stall.release.countDown()
+            assertEquals(204, auto.poll(CACHE_FINISH))
+            assertEquals(1, calls.get())
+            assertArrayEquals(fast, auto.read(session.root, "")!!.body.use { it.readBytes() })
+            assertEquals(204, auto.command(CACHE_CANCEL))
+            assertEquals(410, auto.command(CACHE_BEGIN))
+        }
+        clean()
+    }
+
+    @Test fun interruptedTransportPermitsOnlyOneFreshCompleteDownload() = runBlocking {
+        for (repeatFailure in listOf(false,true)) {
+            val calls = AtomicInteger()
+            val session = CacheSession(temp.root, movie, CacheLimit.DEFAULT, false) { req, _ ->
+                if (calls.incrementAndGet() == 1 || repeatFailure) throw IOException("interrupted")
+                response(req, fast)
+            }
+            AutomaticCache(this,session).use { auto ->
+                assertEquals(503,auto.poll(CACHE_BEGIN))
+                val expected = if (repeatFailure) 422 else 204
+                repeat(3) { assertEquals(expected,auto.poll(CACHE_FINISH)) }
+                assertEquals(2,calls.get())
+                if (!repeatFailure)
+                    assertArrayEquals(fast,auto.read(session.root,"")!!.body.use { it.readBytes() })
+            }
+            clean()
+        }
+    }
+
+    @Test fun muxStyleLegacyPermissionAllowsCacheButNoAndNoStoreCannotRetry() = runBlocking {
+        for (permission in listOf("YES","NO","no-store")) {
+            val calls = AtomicInteger()
+            val original = playlist.replace("#EXTM3U", "#EXTM3U\n#EXT-X-ALLOW-CACHE:" +
+                if (permission=="NO") "NO" else "YES")
+            val session = CacheSession(temp.root,hls,CacheLimit.DEFAULT,false) { req,_ ->
+                calls.incrementAndGet()
+                if (req.url.encodedPath.endsWith(".m3u8")) {
+                    val document = response(req,original.toByteArray(),"audio/mpegurl")
+                    if (permission=="no-store") document.newBuilder().header("Cache-Control","no-store").build()
+                    else document
+                } else response(req,ts,"application/octet-stream")
+            }
+            AutomaticCache(this,session).use { auto ->
+                if (permission == "YES") {
+                    assertTrue(auto.poll(CACHE_BEGIN) in listOf(200,204))
+                    assertEquals(204,auto.poll(CACHE_FINISH))
+                    assertFalse(session.read().decodeToString().contains("ALLOW-CACHE"))
+                } else {
+                    assertEquals(422,auto.poll(CACHE_BEGIN))
+                    assertEquals(422,auto.command(CACHE_FINISH))
+                    assertEquals(1,calls.get())
                 }
             }
             clean()

@@ -33,7 +33,7 @@ internal data class ChosenFile(val uri: Uri, val name: String, val length: Long,
 internal data class RelayTicket(val token: String, val json: JSONObject)
 private data class Child(val url: HttpUrl, val playlist: Boolean, val dash: Boolean = false)
 private class Grant(val file: ChosenFile?, val web: Video?, val peer: Peer, @Volatile var allowed: Boolean,
-                    val cached: CacheSession?) {
+                    val cached: CacheSession?, val automatic: AutomaticCache?) {
     val token = UUID.randomUUID().toString()
     val start = SystemClock.elapsedRealtime()
     @Volatile var itemId = ""
@@ -53,6 +53,7 @@ private class Grant(val file: ChosenFile?, val web: Video?, val peer: Peer, @Vol
     fun close() {
         streams.forEach { runCatching { it.close() } }
         cached?.close()
+        automatic?.close()
     }
 
     fun dashPath(pattern: DashPattern): String {
@@ -110,7 +111,7 @@ class RelayService : Service() {
         internal fun inUse() = active?.grants?.isNotEmpty() == true
         internal fun owns(id: String) = id.isNotBlank() && active?.grants?.values?.any { it.itemId == id } == true
         internal fun cacheStatus(id: String) =
-            active?.grants?.values?.firstOrNull { id.isNotBlank() && it.itemId == id }?.cached?.status
+            active?.grants?.values?.firstOrNull { id.isNotBlank() && it.itemId == id }?.let { it.cached?.status ?: it.automatic?.session?.status }
         internal fun approve(id: String) {
             active?.grants?.values?.firstOrNull { it.itemId == id && id.isNotBlank() }?.allowed = true
         }
@@ -126,7 +127,7 @@ class RelayService : Service() {
             context.stopService(Intent(context, RelayService::class.java))
         }
         internal suspend fun open(context: Context, peer: Peer, file: ChosenFile?, source: Video?, ask: Boolean,
-                                  cacheLimit: CacheLimit, waitForComplete: Boolean, quality: Int?,
+                                  cacheLimit: CacheLimit, waitForComplete: Boolean, quality: Int?, autoCache: Boolean,
                                   cacheProgress: ((CacheProgress) -> Unit)?): RelayTicket {
             check((source == null) != (file == null))
             var cached: CacheSession? = null
@@ -153,7 +154,9 @@ class RelayService : Service() {
                         }
                         instance
                     }
-                    service.openGrant(peer, file, source, ask, cached).also { ticket = it }
+                    val fallback = if (autoCache && !ask && cached == null && source != null && canCacheVideo(source))
+                        CacheSession(context.cacheDir, source, cacheLimit, false, quality) else null
+                    service.openGrant(peer, file, source, ask, cached, fallback).also { ticket = it }
                 }
             } catch (failure: Throwable) {
                 // Cancellation can also win the dispatch back to the UI after grant creation.
@@ -249,17 +252,17 @@ class RelayService : Service() {
         CoroutineScope(Dispatchers.IO).launch { item.close() }
     }
 
-    private fun openGrant(peer: Peer, file: ChosenFile?, video: Video?, ask: Boolean, cached: CacheSession?): RelayTicket {
+    private fun openGrant(peer: Peer, file: ChosenFile?, video: Video?, ask: Boolean,
+                          cached: CacheSession?, fallback: CacheSession?): RelayTicket {
         val ip = lanIp(this)
         if (ip.isEmpty()) throw BadSource("Connect the phone to the TV network.")
         if (file != null) {
             val seekable = contentResolver.openFileDescriptor(file.uri, "r")?.use { it.statSize > 0 } == true
             if (!seekable) throw BadSource("This file can't seek. Choose Copy to TV instead.")
         }
-        val grant = Grant(file, video, peer, !ask, cached)
         val sidecar = video?.subtitle?.takeIf { it.isNotBlank() }?.let {
             val url = website(it)?.takeIf { u -> u.isHttps } ?: throw BadSource("Use a public HTTPS subtitle link.")
-            grant.register(url, false)
+            url
         }
         synchronized(startLock) {
             check(!disposed)
@@ -269,11 +272,13 @@ class RelayService : Service() {
                 server = RelayServer(this, host, PORT, ::handle).apply { start() }
             }
             check(host == ip)
+            val grant = Grant(file, video, peer, !ask, cached, fallback?.let { AutomaticCache(scope, it) })
             record(if (file != null || cached != null) Event.PHONE_FILE else Event.PHONE_WEB)
             grants[grant.token] = grant
             return RelayTicket(grant.token, json(
                 "cached" to (cached != null),
-                "subtitle" to sidecar?.let { "https://$host:$PORT$it" },
+                "cachePath" to fallback?.root,
+                "subtitle" to sidecar?.let { "https://$host:$PORT${grant.register(it, false)}" },
                 "pin" to server!!.pin, "token" to grant.token, "url" to "https://$host:$PORT${grant.root}"
             ))
         }
@@ -293,16 +298,23 @@ class RelayService : Service() {
     }
 
     private fun handle(req: RelayRequest): RelayResponse {
-        if (req.method != "GET" && req.method != "HEAD") return empty(405)
         if (!req.authorization.startsWith("Bearer ")) return empty(403)
         val g = grants[req.authorization.removePrefix("Bearer ")] ?: return empty(403)
         if (!g.allowed || disposed) return empty(403)
+        if (req.method == "POST" && req.path in cacheCommands) {
+            val auto = g.automatic ?: return empty(403)
+            g.lastRead = SystemClock.elapsedRealtime()
+            return empty(auto.command(req.path))
+        }
+        if (req.method != "GET" && req.method != "HEAD") return empty(405)
         if (g.readers.incrementAndGet() > 8) { g.readers.decrementAndGet(); return empty(429) }
         var opened = false
         try {
             val result = when {
                 g.cached != null && g.child(req.path) == null ->
                     g.cached.response(req.path, req.range) ?: return empty(404)
+                g.automatic != null && g.child(req.path) == null ->
+                    g.automatic.read(req.path, req.range) ?: return empty(404)
                 g.file != null && req.path == g.root -> readFile(g.file, req.range)
                 g.web != null -> readWeb(g, g.child(req.path) ?: return empty(404), req.range)
                 else -> return empty(404)

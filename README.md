@@ -56,9 +56,17 @@ History saves eligible HTTPS page titles and addresses. It skips detected stream
 
 Start at a site in **Browse**, navigate to a video, press Play on the page if needed, then choose **Videos**. Only use sources you have permission to play. **Automatic** prefers direct TV access. A supported session-dependent source can use the phone. Only the selected media is available over the relay. Keep the phone reachable until playback ends.
 
-### Embedded playback and recovery in 0.1.9-dev
+### Embedded playback and recovery
 
-Update both apps to use these controls. With **Playback route** and **Player** set to **Automatic**, the phone can include the original watch page in a cast. The TV tries native playback first, uses the phone for a source or playlist failure when available, then tries the site's own player. It can also switch from ExoPlayer to mpv for a compatible file with a decoder failure. A protected-content error stops playback. Pick **Direct only**, **Through phone only** or **Ask before relay** to keep the site out of recovery.
+With **Playback route** and **Player** set to **Automatic**, the TV tries these options in order when a source fails. It skips unavailable steps.
+
+1. **Direct** streams from the site to the TV.
+2. **Through phone** forwards the stream without saving it.
+3. **Progressive phone cache** starts playback while the phone downloads.
+4. **Complete download on phone** waits for that download to finish and tries native playback one last time.
+5. **Embedded player** opens the original watch page if you shared it.
+
+Steps 3 and 4 require both apps from the unreleased build. Pasted media links can use the native steps without a watch page. For a compatible file with a decoder failure, the TV can switch from ExoPlayer to mpv. A protected-content error stops playback. Pick **Direct only**, **Through phone only** or **Ask before relay** to keep the cache and embedded player out of automatic recovery.
 
 - **Browse → Videos → Playback route → Embedded player** opens the site immediately when you play the item. If no video is listed, use the Embedded player section in Videos. You can also queue it.
 - **Remote → Try another player** switches this item in place. You'll see only the routes and native players available to this phone. Automatic can reuse the original watch page only if the phone included it with the cast.
@@ -66,13 +74,15 @@ Update both apps to use these controls. With **Playback route** and **Player** s
 - Play, pause, mute, position, speed and seeking depend on the site's HTML video and the TV WebView. Use the site for tracks, subtitles and quality. An unrecognized player stays in page view. Use Skip when the site handles the end of a video itself. Switching players can lose position. Resend the page if the TV process restarts.
 - **Settings → Allow embedded player in Automatic** controls sharing the full watch URL, including query parameters, with the paired TV. This is on by default. The TV uses its own site session. Phone cookies and headers stay on the phone. Only send trusted sites.
 
-### Cache on phone in 0.1.10-dev
+### Cache on phone
 
-Choose **Playback route → Cache on phone** in Videos or Send. Keep ATVRelay visible until the item is sent. The phone then continues downloading while you watch. Stay connected to the TV and check **Remote** for progress. This route can use mobile data and downloads the whole video even if you pause. The Automatic route never starts a cache download.
+**Automatic** starts a temporary download only when ordinary playback has failed and the phone offers caching for that video. It tries to play as soon as enough data is buffered. If that fails, the TV waits for the same download to finish and gives the complete copy one last native attempt. Short videos can finish downloading before the first attempt. The TV keeps the same queue item. Turn off **Settings → Allow caching in Automatic** on the phone to skip both steps. This defaults to on and can use mobile data.
+
+To start with caching, choose **Playback route → Cache on phone** in Videos or Send. Keep ATVRelay visible until the item is sent. The phone then continues downloading while you watch. Stay connected to the TV and check **Remote** for progress. This route can use mobile data and downloads the whole video even if you pause. In 0.1.10-dev caching requires this explicit choice.
 
 - **MP4 and M4V** require a known size. With metadata at the front, playback can start after roughly 12 seconds of video have buffered. Files that need metadata at the end wait automatically. Backward seeks read the cache. A forward seek can fetch extra bytes if the origin supports ranges and confirms the same file. Otherwise the player waits for the download to catch up.
 - **HLS** supports finite, clear MPEG-TS playlists with self-contained segments. The phone chooses one variant within the maximum quality, buffers at least 12 seconds in complete segments or the entire video if shorter, then prioritizes requested segments. Use ExoPlayer. For live, separate audio, fragmented MP4 or byte-range playlists, try **Through phone only**. Protected content and responses marked `no-store` cannot be cached.
-- **Wait for complete download** starts the TV only after the whole video is on the phone. Use the switch beside the route to retry one video on an unreliable connection. Set the default in phone **Settings**.
+- For the explicit **Cache on phone** route, **Wait for complete download** starts the TV only after the whole video is on the phone. Use the switch beside the route to retry one video on an unreliable connection. Set the default in phone **Settings**.
 - **Settings → Video cache limit** accepts decimal GB, such as 0.5 (default) or 2.75. The limit covers all active and downloading videos together. Lowering it affects new downloads. Keep 128 MiB free beyond the cache. HLS sizes may be unknown in advance, so a download can stop at the limit. Stopping, removing or expiring the relay clears the temporary file.
 
 ### Full-page playback

@@ -12,7 +12,7 @@ Trusted phone POST /v1/access {command:"allowNext"|"close"|"approve"|"deny"|"for
 
 ## Item API
 
-POST /v1/items {operationId:UUID,kind:"text"|"url"|"file"|"stream"|"page",action:"send"|"open"|"download"|"install"|"play"|"next"|"queue",title, text?,url?,size?:Long,mime?,player?:"auto"|"exo"|"mpv"|"external",route?:"auto"|"direct"|"phone"|"ask"|"embedded",page?:public HTTPS watch URL,relay?:{url:"https://PHONE_IP:8846/opaque/...",pin:"sha256/...",token:"..."},subtitle?:public https URL, quality?:height string, audio?:language, captions?:language,ifIdle?:boolean}. File PUT /v1/items/{id}/content. GET /v1/items/{id} and POST /v1/items/{id}/cancel {}. All return receipt {id,status:"upload"|"receiving"|"received"|"starting"|"stopped"|"playing"|"queued"|"waiting"|"installed"|"failed"|"opened"|"downloading"|"cancelled",bytes:Long,size:Long,title,message}. Only trusted phones can use relay objects. Phone service must use port 8846 at same phone IP as native controller, HTTPS, pinned with Authorization: `Bearer <relay.token>` for every request. Rewrite HLS playlists etc to point exclusively at opaque GET endpoints on this phone service. No arbitrary proxying. route phone only may omit direct URL, use route phone for phone file streams. Use kind stream for relay only, url for web URL. For ask use prompt on phone when TV state needsPhone is true, then command route value phone or stop. Phone file mime matters. File copies put in inbox only. Include title, kind, action, size for file.
+POST /v1/items {operationId:UUID,kind:"text"|"url"|"file"|"stream"|"page",action:"send"|"open"|"download"|"install"|"play"|"next"|"queue",title, text?,url?,size?:Long,mime?,player?:"auto"|"exo"|"mpv"|"external",route?:"auto"|"direct"|"phone"|"ask"|"embedded",page?:public HTTPS watch URL,relay?:{url:"https://PHONE_IP:8846/opaque/...",pin:"sha256/...",token:"...",cached?:boolean,cachePath?:string},subtitle?:public https URL, quality?:height string, audio?:language, captions?:language,ifIdle?:boolean}. File PUT /v1/items/{id}/content. GET /v1/items/{id} and POST /v1/items/{id}/cancel {}. All return receipt {id,status:"upload"|"receiving"|"received"|"starting"|"stopped"|"playing"|"queued"|"waiting"|"installed"|"failed"|"opened"|"downloading"|"cancelled",bytes:Long,size:Long,title,message}. Only trusted phones can use relay objects. Phone service must use port 8846 at same phone IP as native controller, HTTPS, pinned with Authorization: `Bearer <relay.token>` for every request. Rewrite HLS playlists etc to point exclusively at opaque GET endpoints on this phone service. No arbitrary proxying. route phone only may omit direct URL, use route phone for phone file streams. Use kind stream for relay only, url for web URL. For ask use prompt on phone when TV state needsPhone is true, then command route value phone or stop. Phone file mime matters. File copies put in inbox only. Include title, kind, action, size for file.
 
 ## Playback state (GET /v1/state) and commands
 
@@ -26,7 +26,19 @@ Only the originating paired client gets `sourcePhone=true` for the current item.
 
 A paired remote may send `focus` with `value=player` or `value=page`. Observe `looking`, `focused` and `canControl`. The normal playback commands apply to supported video. For site audio send `mute` with a boolean value and check `muted`. Check `seekable` before seeking. The full-page `site` command remains available on receivers advertising `sitePlayer`. It takes a watch URL as the value and uses the D-pad independently of the queue.
 
-A completed phone cache uses the ordinary stream item with `route=phone` and `relay.cached=true`. The TV exposes `cached` only as a status indicator. Cache preparation never adds a download command or any new file access to the TV.
+## Phone cache
+
+Explicit caching uses an ordinary stream item with `route=phone` and `relay.cached=true`. A receiver advertising `cacheRecovery=true` also accepts an optional `relay.cachePath` for automatic route and automatic player. Omit it for older peers, forced methods, ineligible videos or when automatic caching is disabled. The path is `/media/<lowercase UUID>/video.mp4` or `/media/<lowercase UUID>/index.m3u8`. Resolve it on the pinned relay origin. Keep the original URL for overrides. Omit relay data from persistent queue state.
+
+Only the original item grant accepts the following empty POST requests on the phone relay. Require the same bearer, pin, LAN address and port as media reads. No origin, query, body or alternate URL is accepted. These requests do not create a TV file or a new queue item.
+
+| Path | Behavior |
+| --- | --- |
+| `/cache/prepare` | Start the writer once or check progress. Return 202 while buffering, 200 once progressive playback is ready, 204 if complete, or 503 if an interrupted writer may restart in full. |
+| `/cache/finish` | Continue that download, allowing one fresh attempt after an I/O interruption. Return 202 while waiting or 204 when complete. |
+| `/cache/cancel` | Release the temporary cache and cancel any writer. Return 204. |
+
+A refused or failed cache returns 422. Treat other errors as unavailable. Poll pending responses every 1.2 seconds for up to 20 minutes per phase. Read cached media with the same authorization and range semantics. The TV reports `supportsCache` for eligible items, `preparingCache` while waiting and `cached` while preparing or playing from the cache. Stop, Skip and item replacement invalidate pending attempts.
 
 ## In-app navigation
 

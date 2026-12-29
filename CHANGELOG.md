@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Automatic can now buffer on the phone after ordinary relay fails, then wait for the complete download before trying a shared watch page. Update both apps. Disable **Allow caching in Automatic** on the phone to skip temporary downloads.
+- Older clear HLS playlists that explicitly allow caching can now buffer on the phone. The app continues to reject playlists that prohibit caching.
+
 ## [0.1.10-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.10-dev)
 
 - **Cache on phone** can start playback while the phone downloads a fast-start MP4, M4V or eligible on-demand HLS playlist. See progress on Remote and seek within the cache.

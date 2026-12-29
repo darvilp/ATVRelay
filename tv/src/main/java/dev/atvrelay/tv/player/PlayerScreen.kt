@@ -187,7 +187,7 @@ internal fun PlayerScreen(p: Playback) {
                 if (isEmpty()) add(Choice("No other tracks available", "Back to playback") { close() })
             }
             Layer.OPTIONS, Layer.PROBLEM -> {
-                if (engine == null && current?.player != "ask") add(Choice("Retry") { local("retry") })
+                if (engine == null && !p.preparingCache && current?.player != "ask") add(Choice("Retry") { local("retry") })
                 if (engine?.live == true) add(Choice("Go live") { local("live"); close() })
                 if (current?.canEmbed == true && current.route != "embedded")
                     add(Choice("Embedded player", "Open the original page on TV") { local("method", "embedded") })
@@ -319,6 +319,7 @@ internal fun PlayerScreen(p: Playback) {
                 Layer.CLEAR -> "Clear upcoming?"
                 Layer.OPTIONS -> "Options"
                 Layer.TRACKS -> "Audio & CC"
+                Layer.PROBLEM -> if (p.preparingCache) "Phone cache" else "Playback"
                 else -> "Playback"
             }
             val hint = when (layer) {
@@ -377,7 +378,7 @@ private fun Controls(p: Playback, controls: List<Choice>, cursor: Int, preview: 
     val selectedEngine = when (p.engineName) { "mpv" -> "mpv"; else -> "ExoPlayer" }
     val route = when (p.route) {
         "local" -> "Saved on TV"
-        "phone" -> if (p.active?.relay?.cached == true) "Phone cache" else "Through phone"
+        "phone" -> if (p.usingCache) "Phone cache" else "Through phone"
         else -> "Direct"
     }
     val quality = p.engine?.tracks?.firstOrNull { it.type == "quality" && it.selected }?.label

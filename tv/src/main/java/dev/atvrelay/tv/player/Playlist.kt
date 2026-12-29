@@ -1,6 +1,7 @@
 package dev.atvrelay.tv.player
 
 import dev.atvrelay.protocol.Event
+import dev.atvrelay.protocol.validCachePath
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
@@ -8,7 +9,7 @@ import java.security.MessageDigest
 import java.util.UUID
 
 internal data class Relay(val url: String, val pin: String, val token: String,
-                          val subtitle: String = "", val cached: Boolean = false)
+                          val subtitle: String = "", val cached: Boolean = false, val cachePath: String = "")
 
 internal data class Episode(
     val id: String,
@@ -47,6 +48,8 @@ internal data class Episode(
     val supportsMpv get() = !adaptive && !sidecar
     val canEmbed get() = page.isNotEmpty() && !local
     val automaticPage get() = canEmbed && route == "auto" && player == "auto"
+    val automaticCache get() = !local && route == "auto" && player == "auto" &&
+        relay != null && !relay.cached && validCachePath(relay.cachePath)
 
     // A single command replaces route and player together. Never start a second
     // queue item or briefly launch a player using the old route.
@@ -85,7 +88,7 @@ internal data class Episode(
                 id, title, item.optString("path"), url, item.optString("mime"),
                 item.optString("subtitle"), item.optJSONObject("relay")?.let {
                     Relay(it.getString("url"), it.getString("pin"), it.getString("token"),
-                        it.optString("subtitle"), it.optBoolean("cached"))
+                        it.optString("subtitle"), it.optBoolean("cached"), it.optString("cachePath"))
                 },
                 item.optString("player", "auto"), item.optString("route", "auto"),
                 item.optString("externalPackage"), item.optString("audio"),
@@ -255,18 +258,23 @@ internal enum class Failure(val event: Event) {
     STALLED(Event.TIMEOUT), PROTECTED(Event.UNSUPPORTED), ACCESS(Event.ACCESS_FAILED), UNSUPPORTED(Event.UNSUPPORTED),
     MANIFEST_INVALID(Event.MANIFEST_INVALID), MANIFEST_REJECTED(Event.MANIFEST_REJECTED)
 }
-internal enum class Recovery { SWITCH_PLAYER, SWITCH_ROUTE, SWITCH_EMBEDDED, ASK, RECONNECT, STOP }
+internal enum class CacheStage { NONE, BUFFERING, PROGRESSIVE, WAITING, COMPLETE, FAILED }
+internal enum class Recovery { SWITCH_PLAYER, SWITCH_ROUTE, START_CACHE, FINISH_CACHE, SWITCH_EMBEDDED, ASK, RECONNECT, STOP }
 
 internal fun recover(
-    entry: Episode, engine: String, viaPhone: Boolean, kind: Failure, switched: Boolean
+    entry: Episode, engine: String, viaPhone: Boolean, kind: Failure, switched: Boolean,
+    cache: CacheStage = CacheStage.NONE, retriesExhausted: Boolean = false
 ): Recovery = when {
     engine == "embedded" || kind == Failure.PROTECTED || kind == Failure.ACCESS -> Recovery.STOP
     kind == Failure.DECODER && engine == "exo" && entry.player == "auto" && !switched && entry.supportsMpv ->
         Recovery.SWITCH_PLAYER
-    kind == Failure.NETWORK && viaPhone -> Recovery.RECONNECT
+    kind == Failure.NETWORK && viaPhone && !retriesExhausted -> Recovery.RECONNECT
+    viaPhone && entry.automaticCache && kind != Failure.DECODER && cache == CacheStage.NONE -> Recovery.START_CACHE
+    viaPhone && entry.automaticCache && cache == CacheStage.PROGRESSIVE && kind != Failure.DECODER -> Recovery.FINISH_CACHE
     !viaPhone && !entry.local && entry.relay != null &&
         (kind in listOf(Failure.NETWORK, Failure.SOURCE, Failure.MANIFEST_INVALID, Failure.STALLED) ||
-            entry.automaticPage && entry.adaptive && kind in listOf(Failure.MANIFEST_REJECTED, Failure.UNSUPPORTED)) &&
+            (entry.automaticCache || entry.automaticPage && entry.adaptive) &&
+                kind in listOf(Failure.MANIFEST_REJECTED, Failure.UNSUPPORTED)) &&
         entry.route in listOf("auto", "ask") -> if (entry.route == "ask") Recovery.ASK else Recovery.SWITCH_ROUTE
     entry.automaticPage -> Recovery.SWITCH_EMBEDDED
     else -> Recovery.STOP
