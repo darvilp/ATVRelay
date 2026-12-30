@@ -1,10 +1,14 @@
 # ATVRelay build verification
 
-## Unreleased · Automatic phone cache
+## 0.1.11-dev
+
+Both apps use version code 12. The [Android update](https://github.com/darvilp/ATVRelay/actions/runs/52116738109) required Gradle 9.6.0 and the [Kotlin update](https://github.com/darvilp/ATVRelay/actions/runs/51962908509) required at least 8.14. The new wrapper and its distribution matched Gradle’s published SHA-256 checksums. The modules use AGP 9.5.3 with built-in Kotlin, Kotlin 2.5.0 and compile SDK 37.1 for Compose. The target SDK remains 36. All 43 changed runtime artifacts matched their inventory hashes and declared Apache 2.0 in their Maven metadata.
 
 All 101 repository tests passed (56 phone, 32 TV, 13 protocol), including the Chromium receiver and embedded-player checks and the 0.1.10-dev update fixture. Both apps built in debug and unsigned release configurations. The dependency inventories and debug APK audits passed.
 
-The provider check used public, unencrypted test media. No accounts, production watch pages or third-party media files are included in the repository. The phone's detection and relay functions processed the downloaded manifests, selected child playlists and media URLs. These checks start at the media request, after browser navigation.
+### Automatic phone cache
+
+The provider and emulator checks below ran on the feature build before the toolchain upgrade. The provider check used public, unencrypted test media. No accounts, production watch pages or third-party media files are included in the repository. The phone's detection and relay functions processed the downloaded manifests, selected child playlists and media URLs. These checks start at the media request, after browser navigation.
 
 | Provider | Sample | What was checked |
 | --- | --- | --- |

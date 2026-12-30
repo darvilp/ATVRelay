@@ -11,7 +11,7 @@ password=$(realpath "$2")
 output=$(realpath -m "$3")
 [[ ! -e $output ]] || { echo 'Choose an unused output directory.' >&2; exit 1; }
 cd "$(dirname "$0")/.."
-tools="${ANDROID_HOME:?Set ANDROID_HOME}/build-tools/35.0.0"
+tools="${ANDROID_HOME:?Set ANDROID_HOME}/build-tools/36.0.0"
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 keytool -exportcert -alias atvrelay -storetype PKCS12 -keystore "$keystore" \

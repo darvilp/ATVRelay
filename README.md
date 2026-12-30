@@ -66,7 +66,7 @@ With **Playback route** and **Player** set to **Automatic**, the TV tries these 
 4. **Complete download on phone** waits for that download to finish and tries native playback one last time.
 5. **Embedded player** opens the original watch page if you shared it.
 
-Steps 3 and 4 require both apps from the unreleased build. Pasted media links can use the native steps without a watch page. For a compatible file with a decoder failure, the TV can switch from ExoPlayer to mpv. A protected-content error stops playback. Pick **Direct only**, **Through phone only** or **Ask before relay** to keep the cache and embedded player out of automatic recovery.
+Steps 3 and 4 require 0.1.11-dev or later on both devices. Pasted media links can use the native steps without a watch page. For a compatible file with a decoder failure, the TV can switch from ExoPlayer to mpv. A protected-content error stops playback. Pick **Direct only**, **Through phone only** or **Ask before relay** to keep the cache and embedded player out of automatic recovery.
 
 - **Browse → Videos → Playback route → Embedded player** opens the site immediately when you play the item. If no video is listed, use the Embedded player section in Videos. You can also queue it.
 - **Remote → Try another player** switches this item in place. You'll see only the routes and native players available to this phone. Automatic can reuse the original watch page only if the phone included it with the cast.
@@ -128,7 +128,7 @@ These are validation goals. [Build verification](VERIFICATION.md) records the ev
 
 ## Build and test
 
-Use JDK 21, Gradle 8.13, Android SDK platforms 36 and 37.0 and Android build tools 35.0.0. The project targets API 36. The TV compiles against 37.0 for libmpv. AGP 8.13.2 warns that this compile SDK is newer than its tested range. Minimums are API 26 for TV and 29 for phone.
+Use JDK 21, the included Gradle 9.6.0 wrapper, Android SDK platform 37.1 and Android Build Tools 36.0.0. The project uses Android Gradle Plugin 9.5.3 with built-in Kotlin support and Kotlin 2.5.0. Both apps target API 36. Minimums are API 26 for TV and 29 for phone.
 
 ~~~sh
 ./gradlew :tv:assembleDebug :phone:assembleDebug testDebugUnitTest

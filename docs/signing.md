@@ -22,7 +22,7 @@ Missing credentials fail the signing job. Select **none** for a signing test, **
 
 ## Local signing and recovery
 
-Use Bash on Linux with JDK 21 and Android build tools 35.0.0 on a trusted computer. Set `ANDROID_HOME` and choose a new output directory.
+Use Bash on Linux with JDK 21 and Android build tools 36.0.0 on a trusted computer. Set `ANDROID_HOME` and choose a new output directory.
 
 ~~~sh
 ./gradlew :phone:assembleRelease :tv:assembleRelease

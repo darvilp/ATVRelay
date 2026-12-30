@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## [0.1.11-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.11-dev)
 
 - Automatic can now buffer on the phone after ordinary relay fails, then wait for the complete download before trying a shared watch page. Update both apps. Disable **Allow caching in Automatic** on the phone to skip temporary downloads.
 - Older clear HLS playlists that explicitly allow caching can now buffer on the phone. The app continues to reject playlists that prohibit caching.
+- Updated Gradle to 9.6.0, Android Gradle Plugin to 9.5.3 and Kotlin to 2.5.0. The minimum Android versions and target SDK stay the same.
 
 ## [0.1.10-dev](https://github.com/darvilp/ATVRelay/releases/tag/v0.1.10-dev)
 

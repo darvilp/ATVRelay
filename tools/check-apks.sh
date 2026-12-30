@@ -6,7 +6,7 @@ if (( $# )); then
   release_dir=$(cd "$1" && pwd)
 fi
 cd "$(dirname "$0")/.."
-tools="${ANDROID_HOME:?Set ANDROID_HOME}/build-tools/35.0.0"
+tools="${ANDROID_HOME:?Set ANDROID_HOME}/build-tools/36.0.0"
 for role in phone tv; do
   apk="$role/build/outputs/apk/debug/$role-debug.apk"
   if [[ -n $release_dir ]]; then

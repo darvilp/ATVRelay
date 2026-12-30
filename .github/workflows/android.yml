@@ -36,7 +36,7 @@ jobs:
       - name: Install Android SDK packages
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-36" "platforms;android-37.0" "build-tools;35.0.0"
+            "platforms;android-37.1" "build-tools;36.0.0"
       - name: Build debug and unsigned release APKs
         run: ./gradlew -I tools/inventory.gradle :phone:runtimeInventory :tv:runtimeInventory :tv:assembleDebug :phone:assembleDebug :tv:assembleRelease :phone:assembleRelease
       - name: Run JVM tests and the browser transfer test
@@ -80,7 +80,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install signing tools
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: unsigned-internal
@@ -106,7 +106,7 @@ jobs:
           cd dist
           sha256sum --check SHA256SUMS.txt
           read_version() {
-            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$1" |
+            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$1" |
               sed -n "s/^package: .*versionCode='\([0-9]*\)' versionName='\([^']*\)'.*/\1 \2/p"
           }
           pair=$(read_version ATVRelay-TV.apk)
@@ -198,7 +198,7 @@ jobs:
           ATV_EXPECTED_VERSION: ${{ needs.sign.outputs.version }}
           ATV_EXPECTED_CODE: ${{ needs.sign.outputs.code }}
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"
           export ATV_RELEASE_FEED="$RUNNER_TEMP/releases.json"
           for attempt in {1..8}; do
             if curl -fsS --max-time 20 "https://api.github.com/repos/$GITHUB_REPOSITORY/releases?per_page=30" -o "$ATV_RELEASE_FEED" &&

@@ -89,7 +89,7 @@ internal fun Heading(title: String, size: Int = 28) {
 }
 @Composable
 internal fun Hint(text: String, modifier: Modifier = Modifier, color: Color = Dim) {
-    Text(text, modifier, color, 14.sp, lineHeight = 20.sp)
+    Text(text, modifier = modifier, color = color, fontSize = 14.sp, lineHeight = 20.sp)
 }
 @Composable
 internal fun IconAction(label: String, image: ImageVector, enabled: Boolean = true, color: Color = Mint,
