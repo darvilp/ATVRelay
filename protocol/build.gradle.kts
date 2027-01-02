@@ -17,5 +17,5 @@ dependencies {
     api("com.google.zxing:core:3.5.3")
     api("androidx.core:core-ktx:1.20.0")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20250517")
+    testImplementation("org.json:json:20261213")
 }

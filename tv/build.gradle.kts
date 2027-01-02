@@ -33,7 +33,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.1")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20250517")
+    testImplementation("org.json:json:20261213")
     listOf("exoplayer", "exoplayer-hls", "exoplayer-dash", "ui", "datasource-okhttp", "session").forEach {
         implementation("androidx.media3:media3-$it:1.8.0")
     }
