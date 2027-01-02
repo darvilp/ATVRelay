@@ -14,7 +14,7 @@ dependencies {
         exclude(group = "io.netty", module = "netty-codec-native-quic")
     }
     api("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    api("com.google.zxing:core:3.5.3")
+    api("com.google.zxing:core:3.6.0")
     api("androidx.core:core-ktx:1.20.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
