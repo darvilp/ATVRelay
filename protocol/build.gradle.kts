@@ -7,7 +7,7 @@ android {
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 dependencies {
-    api("com.squareup.okhttp3:okhttp:4.12.0")
+    api("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
     api("io.ktor:ktor-server-netty:3.6.3") {
         // Ktor pulls in desktop QUIC binaries. Both Android servers use HTTP/1.1.
